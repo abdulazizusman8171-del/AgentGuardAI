@@ -21,6 +21,7 @@ from app.storage import SQLiteTransactionTracker
 from app.workflow import TransactionWorkflow
 from app.agent_gateway import AgentSecurityGateway
 from app.approval import ApprovalManager
+from app.authorization import WalletAuthorization, AuthorizationError
 from app.near_client import NearRPCClient, NearRPCError
 from app.near_transaction_analyzer import analyze_near_transaction
 from app.access_key_analyzer import analyze_access_key
@@ -29,7 +30,6 @@ from app.auth import hash_password, verify_password, generate_session_token, has
 from app.auth_models import RegistrationRequest, EmailVerificationRequest, LoginRequest, ApprovalKeyRecoveryRequest, OrganizationCreateRequest, OrganizationInvitationRequest, OrganizationInvitationAcceptRequest
 from app.email_service import send_verification_email, send_approval_key_recovery_email, send_password_reset_email
 from app.bnb_v7 import router as bnb_v7_router
-from app.bnb_v7 import bnb_v7_preflight
 
 from app.final_security import (
     enforce_login_rate_limit,
@@ -145,6 +145,8 @@ approval_manager = ApprovalManager(
     storage=tracker,
     approval_lifetime=300
 )
+
+wallet_authorization = WalletAuthorization(storage=tracker, lifetime=300)
 
 BLOCKED_RECIPIENTS = [
     address.strip()
@@ -699,22 +701,12 @@ def security_intelligence(payload: dict[str, Any]):
             blocked_recipients=BLOCKED_RECIPIENTS
         )
 
-        bnb_preflight = None
-
-        if str(payload.get("network", "")).strip().lower() == "bnb":
-            bnb_preflight = bnb_v7_preflight(payload.get("amount"))
-
+        # evaluate_transaction already performs the wallet-bound BNB V7
+        # preflight. Reuse that result instead of making a second RPC call
+        # without the sender wallet (which would fail closed incorrectly).
+        bnb_preflight = security_report.get("bnb_v7")
+        if bnb_preflight is not None:
             security_report["bnb_v7_preflight"] = bnb_preflight
-
-            if not bnb_preflight["passed"]:
-                security_report["decision"] = "BLOCK"
-                security_report["risk_score"] = max(
-                    int(security_report.get("risk_score", 0)),
-                    100
-                )
-                security_report.setdefault("reasons", []).extend(
-                    bnb_preflight["reasons"]
-                )
 
         tracker.record_transaction_assessment(
             payload,
@@ -796,6 +788,25 @@ def approve_transaction(approval_id: str, payload: dict[str, Any], request: Requ
         raise HTTPException(status_code=400, detail=str(error))
 
 
+@app.post("/authorization/nonce")
+def create_wallet_authorization_nonce(payload: dict[str, Any], request: Request):
+    """Issue a short-lived EIP-712 intent for the authenticated wallet to sign."""
+    user = get_authenticated_user(request)
+    require_csrf(request)
+    try:
+        transaction = payload.get("transaction")
+        wallet_address = payload.get("wallet_address")
+        chain_id = payload.get("chain_id", 97)
+        if type(chain_id) is not int:
+            raise AuthorizationError("chain_id must be an integer")
+        return wallet_authorization.issue(
+            transaction=transaction, wallet_address=wallet_address,
+            user_id=user["id"], session_id=user["_session_id"], chain_id=chain_id
+        )
+    except AuthorizationError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
 @app.post("/process")
 def process_transaction(payload: dict[str, Any], request: Request):
 
@@ -809,15 +820,37 @@ def process_transaction(payload: dict[str, Any], request: Request):
             )
 
         approval_id = transaction.pop("approval_id", None)
-
-        simulated_success = transaction.pop(
-            "simulated_success", True
-        )
+        wallet_auth = transaction.pop("wallet_authorization", None)
+        simulated_success = transaction.pop("simulated_success", True)
 
         if type(simulated_success) is not bool:
-            raise ValueError(
-                "Execution result must be True or False"
-            )
+            raise ValueError("Execution result must be True or False")
+
+        is_bnb_transaction = str(transaction.get("network", "")).strip().lower() == "bnb"
+        user = None
+        verified_wallet_authorization = None
+
+        # Verify the wallet signature without consuming its one-time nonce.
+        if is_bnb_transaction:
+            user = get_authenticated_user(request)
+            require_csrf(request)
+            if not isinstance(wallet_auth, dict):
+                raise HTTPException(
+                    status_code=401,
+                    detail="Cryptographic wallet authorization is required for BNB transactions."
+                )
+            try:
+                verified_wallet_authorization = wallet_authorization.verify_signature(
+                    transaction=transaction,
+                    wallet_address=transaction.get("wallet_address"),
+                    user_id=user["id"],
+                    nonce=wallet_auth.get("nonce"),
+                    expires_at=wallet_auth.get("expires_at"),
+                    signature=wallet_auth.get("signature"),
+                    chain_id=wallet_auth.get("chain_id", 97),
+                )
+            except AuthorizationError as error:
+                raise HTTPException(status_code=401, detail=str(error))
 
         security_report = evaluate_transaction(
             transaction,
@@ -826,61 +859,100 @@ def process_transaction(payload: dict[str, Any], request: Request):
         )
 
         confirmed = False
+        requires_approval = security_report["decision"] == "REQUIRE_CONFIRMATION"
 
-        if security_report["decision"] == "REQUIRE_CONFIRMATION":
-            user = get_authenticated_user(request)
-            require_csrf(request)
+        if requires_approval:
+            if user is None:
+                user = get_authenticated_user(request)
+                require_csrf(request)
             require_personal_approval_key(request, user)
             if not approval_id:
-                tracker.record_transaction_assessment(transaction, security_report, execution_status="APPROVAL_REQUIRED")
-                raise HTTPException(status_code=403, detail="An approval ID is required for confirmation-required transactions.")
-            else:
-                approval_result = approval_manager.consume_approval(
-                    approval_id,
-                    transaction,
-                    owner_user_id=user["id"]
+                tracker.record_transaction_assessment(
+                    transaction, security_report,
+                    execution_status="APPROVAL_REQUIRED"
+                )
+                raise HTTPException(
+                    status_code=403,
+                    detail="An approval ID is required for confirmation-required transactions."
                 )
 
-                if not approval_result["consumed"]:
-                    execution_result = {
-                        "status": "APPROVAL_REJECTED",
-                        "message": approval_result["message"]
-                    }
-
-                    tracker.record_transaction_assessment(
-                        transaction,
-                        security_report,
-                        execution_status="APPROVAL_REJECTED"
-                    )
-
-                    return {
-                        "security_report": security_report,
-                        "execution_result": execution_result
-                    }
-
-                confirmed = True
-
-                execution_result = workflow.executor.execute(
-                    transaction=transaction,
-                    security_report=security_report,
-                    confirmed=confirmed,
-                    simulated_success=simulated_success
-                )
-
-        else:
-
-            if approval_id is not None:
-                raise ValueError(
-                    "An approval ID was supplied for a transaction "
-                    "that does not require confirmation."
-                )
-
-            execution_result = workflow.executor.execute(
-                transaction=transaction,
-                security_report=security_report,
-                confirmed=False,
-                simulated_success=simulated_success
+        elif approval_id is not None:
+            raise ValueError(
+                "An approval ID was supplied for a transaction "
+                "that does not require confirmation."
             )
+
+        # For BNB, consume the wallet nonce and any required approval in one
+        # SQLite transaction. A missing/invalid approval leaves the nonce unused.
+        if is_bnb_transaction:
+            atomic_args = {
+                "nonce_hash": verified_wallet_authorization["nonce_hash"],
+                "user_id": user["id"],
+                "session_id": user["_session_id"],
+                "wallet_address": verified_wallet_authorization["wallet_address"],
+                "chain_id": verified_wallet_authorization["chain_id"],
+                "intent_hash": verified_wallet_authorization["intent_hash"],
+                "expires_at": verified_wallet_authorization["expires_at"],
+                "now": int(time.time()),
+            }
+            if requires_approval:
+                approval_json, approval_fingerprint = (
+                    approval_manager.fingerprint_transaction(transaction)
+                )
+                atomic_result = tracker.consume_wallet_authorization_and_approval(
+                    **atomic_args,
+                    approval_id=approval_id,
+                    approval_transaction_json=approval_json,
+                    approval_fingerprint=approval_fingerprint,
+                )
+            else:
+                atomic_result = tracker.consume_wallet_authorization_and_approval(
+                    **atomic_args
+                )
+
+            if not atomic_result["consumed"]:
+                reason = atomic_result["reason"]
+                if reason.startswith("Authorization nonce"):
+                    raise HTTPException(status_code=401, detail=reason)
+                tracker.record_transaction_assessment(
+                    transaction, security_report,
+                    execution_status="APPROVAL_REJECTED"
+                )
+                return {
+                    "security_report": security_report,
+                    "execution_result": {
+                        "status": "APPROVAL_REJECTED",
+                        "message": reason,
+                    },
+                }
+
+            confirmed = requires_approval
+
+        elif requires_approval:
+            # Preserve the existing approval workflow for non-BNB networks.
+            approval_result = approval_manager.consume_approval(
+                approval_id, transaction, owner_user_id=user["id"]
+            )
+            if not approval_result["consumed"]:
+                tracker.record_transaction_assessment(
+                    transaction, security_report,
+                    execution_status="APPROVAL_REJECTED"
+                )
+                return {
+                    "security_report": security_report,
+                    "execution_result": {
+                        "status": "APPROVAL_REJECTED",
+                        "message": approval_result["message"],
+                    },
+                }
+            confirmed = True
+
+        execution_result = workflow.executor.execute(
+            transaction=transaction,
+            security_report=security_report,
+            confirmed=confirmed,
+            simulated_success=simulated_success
+        )
 
         tracker.record_transaction_assessment(
             transaction,
@@ -894,10 +966,7 @@ def process_transaction(payload: dict[str, Any], request: Request):
         }
 
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @app.get("/near/large-buys")
@@ -958,6 +1027,8 @@ def get_authenticated_user(request: Request):
     if not user or not user["email_verified"]:
         raise HTTPException(status_code=401, detail="Authentication required.")
 
+    # Keep the active session identity attached to the authenticated principal.
+    user["_session_id"] = session["id"]
     return user
 
 

@@ -1,4 +1,4 @@
-﻿import sqlite3
+import sqlite3
 import json
 import secrets
 import hashlib
@@ -67,6 +67,43 @@ class SQLiteTransactionTracker:
                         approved_at INTEGER,
                         consumed_at INTEGER
                     )
+                """)
+
+                # EIP-712 wallet authorization nonces (persistent, owner-scoped, one-time).
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS wallet_authorization_nonces (
+                        nonce_hash TEXT PRIMARY KEY,
+                        user_id INTEGER NOT NULL,
+                        wallet_address TEXT NOT NULL,
+                        chain_id INTEGER NOT NULL,
+                        intent_hash TEXT NOT NULL,
+                        created_at INTEGER NOT NULL,
+                        expires_at INTEGER NOT NULL,
+                        used_at INTEGER,
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+                # Session-bind AAE nonces. Existing rows remain NULL and are
+                # intentionally unusable by the session-bound consumption paths.
+                nonce_columns = {
+                    row[1] for row in connection.execute(
+                        "PRAGMA table_info(wallet_authorization_nonces)"
+                    ).fetchall()
+                }
+                if "session_id" not in nonce_columns:
+                    connection.execute("""
+                        ALTER TABLE wallet_authorization_nonces
+                        ADD COLUMN session_id INTEGER
+                        REFERENCES user_sessions(id)
+                    """)
+
+                connection.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_wallet_auth_nonce_user_expiry
+                    ON wallet_authorization_nonces(user_id, expires_at)
+                """)
+                connection.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_wallet_auth_nonce_session
+                    ON wallet_authorization_nonces(session_id, used_at)
                 """)
 
                 # PERSONAL USER ACCOUNTS
@@ -559,6 +596,197 @@ class SQLiteTransactionTracker:
                         owner_user_id
                     )
                 )
+    def create_wallet_authorization_nonce(
+        self, nonce_hash, user_id, wallet_address, chain_id, intent_hash,
+        created_at, expires_at, session_id
+    ):
+        if type(session_id) is not int or session_id <= 0:
+            raise ValueError("A valid authenticated session ID is required")
+        with closing(self._connect()) as connection:
+            with connection:
+                session = connection.execute(
+                    """
+                    SELECT 1 FROM user_sessions
+                    WHERE id = ? AND user_id = ?
+                      AND revoked_at IS NULL AND expires_at > ?
+                    """,
+                    (session_id, user_id, created_at),
+                ).fetchone()
+                if session is None:
+                    raise ValueError("Authenticated session is invalid or expired")
+                connection.execute(
+                    """
+                    INSERT INTO wallet_authorization_nonces (
+                        nonce_hash, user_id, wallet_address, chain_id,
+                        intent_hash, created_at, expires_at, session_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        nonce_hash, user_id, wallet_address, chain_id,
+                        intent_hash, created_at, expires_at, session_id
+                    ),
+                )
+
+    def consume_wallet_authorization_nonce(
+        self, nonce_hash, user_id, wallet_address, chain_id,
+        intent_hash, expires_at, now, session_id
+    ):
+        if type(session_id) is not int or session_id <= 0:
+            return False
+        with closing(self._connect()) as connection:
+            try:
+                connection.execute("BEGIN IMMEDIATE")
+                session = connection.execute(
+                    """
+                    SELECT 1 FROM user_sessions
+                    WHERE id = ? AND user_id = ?
+                      AND revoked_at IS NULL AND expires_at > ?
+                    """,
+                    (session_id, user_id, now),
+                ).fetchone()
+                if session is None:
+                    connection.rollback()
+                    return False
+                result = connection.execute(
+                    """
+                    UPDATE wallet_authorization_nonces SET used_at = ?
+                    WHERE nonce_hash = ? AND user_id = ?
+                      AND wallet_address = ? AND chain_id = ?
+                      AND intent_hash = ? AND expires_at = ?
+                      AND session_id = ?
+                      AND expires_at > ? AND used_at IS NULL
+                    """,
+                    (
+                        now, nonce_hash, user_id, wallet_address, chain_id,
+                        intent_hash, expires_at, session_id, now
+                    ),
+                )
+                connection.commit()
+                return result.rowcount == 1
+            except Exception:
+                connection.rollback()
+                raise
+
+    def consume_wallet_authorization_and_approval(
+        self,
+        nonce_hash,
+        user_id,
+        session_id,
+        wallet_address,
+        chain_id,
+        intent_hash,
+        expires_at,
+        now,
+        approval_id=None,
+        approval_transaction_json=None,
+        approval_fingerprint=None,
+    ):
+        """Atomically validate session, consume nonce and optional approval."""
+        if type(session_id) is not int or session_id <= 0:
+            return {"consumed": False, "reason": "Authorization session is invalid or expired"}
+
+        with closing(self._connect()) as connection:
+            try:
+                connection.execute("BEGIN IMMEDIATE")
+
+                session_row = connection.execute(
+                    """
+                    SELECT 1 FROM user_sessions
+                    WHERE id = ? AND user_id = ?
+                      AND revoked_at IS NULL AND expires_at > ?
+                    """,
+                    (session_id, user_id, now),
+                ).fetchone()
+                if session_row is None:
+                    connection.rollback()
+                    return {"consumed": False, "reason": "Authorization session is invalid or expired"}
+
+                nonce_row = connection.execute(
+                    """
+                    SELECT 1 FROM wallet_authorization_nonces
+                    WHERE nonce_hash = ?
+                      AND user_id = ?
+                      AND session_id = ?
+                      AND wallet_address = ?
+                      AND chain_id = ?
+                      AND intent_hash = ?
+                      AND expires_at = ?
+                      AND expires_at > ?
+                      AND used_at IS NULL
+                    """,
+                    (
+                        nonce_hash, user_id, session_id, wallet_address,
+                        chain_id, intent_hash, expires_at, now
+                    ),
+                ).fetchone()
+                if nonce_row is None:
+                    connection.rollback()
+                    return {"consumed": False, "reason": "Authorization nonce is invalid, expired, mismatched, or already used"}
+
+                if approval_id is not None:
+                    approval_row = connection.execute(
+                        """
+                        SELECT status, expires_at, transaction_json, fingerprint
+                        FROM pending_approvals
+                        WHERE approval_id = ? AND owner_user_id = ?
+                        """,
+                        (approval_id, user_id),
+                    ).fetchone()
+                    if approval_row is None:
+                        connection.rollback()
+                        return {"consumed": False, "reason": "Approval request not found"}
+                    status, approval_expires, stored_json, stored_fingerprint = approval_row
+                    if status != "APPROVED":
+                        connection.rollback()
+                        return {"consumed": False, "reason": "Approval is not available for use"}
+                    if approval_expires <= now:
+                        connection.rollback()
+                        return {"consumed": False, "reason": "Approval has expired"}
+                    if (
+                        approval_transaction_json != stored_json
+                        or approval_fingerprint != stored_fingerprint
+                    ):
+                        connection.rollback()
+                        return {"consumed": False, "reason": "Transaction was modified. Execution refused."}
+
+                    approval_update = connection.execute(
+                        """
+                        UPDATE pending_approvals
+                        SET status = 'CONSUMED', consumed_at = ?
+                        WHERE approval_id = ? AND owner_user_id = ?
+                          AND status = 'APPROVED' AND expires_at > ?
+                        """,
+                        (now, approval_id, user_id, now),
+                    )
+                    if approval_update.rowcount != 1:
+                        connection.rollback()
+                        return {"consumed": False, "reason": "Approval expired or has already been used"}
+
+                nonce_update = connection.execute(
+                    """
+                    UPDATE wallet_authorization_nonces
+                    SET used_at = ?
+                    WHERE nonce_hash = ? AND user_id = ?
+                      AND session_id = ?
+                      AND wallet_address = ? AND chain_id = ?
+                      AND intent_hash = ? AND expires_at = ?
+                      AND expires_at > ? AND used_at IS NULL
+                    """,
+                    (
+                        now, nonce_hash, user_id, session_id, wallet_address,
+                        chain_id, intent_hash, expires_at, now
+                    ),
+                )
+                if nonce_update.rowcount != 1:
+                    connection.rollback()
+                    return {"consumed": False, "reason": "Authorization nonce is invalid, expired, mismatched, or already used"}
+
+                connection.commit()
+                return {"consumed": True, "reason": "Authorization and approval consumed atomically"}
+            except Exception:
+                connection.rollback()
+                raise
+
     def get_transaction_history(self, limit=50):
 
         if type(limit) is not int or not 1 <= limit <= 200:
@@ -2211,14 +2439,28 @@ class SQLiteTransactionTracker:
 
         with closing(self._connect()) as connection:
             with connection:
+                session_row = connection.execute(
+                    "SELECT id FROM user_sessions WHERE token_hash = ? AND revoked_at IS NULL",
+                    (token_hash,),
+                ).fetchone()
+                if session_row is None:
+                    return False
+                session_id = session_row[0]
                 result = connection.execute(
                     """
                     UPDATE user_sessions
                     SET revoked_at = ?
-                    WHERE token_hash = ?
-                      AND revoked_at IS NULL
+                    WHERE id = ? AND revoked_at IS NULL
                     """,
-                    (revoked_at, token_hash)
+                    (revoked_at, session_id)
+                )
+                connection.execute(
+                    """
+                    UPDATE wallet_authorization_nonces
+                    SET used_at = ?
+                    WHERE session_id = ? AND used_at IS NULL
+                    """,
+                    (revoked_at, session_id),
                 )
 
         return result.rowcount == 1
@@ -2232,6 +2474,12 @@ class SQLiteTransactionTracker:
 
         with closing(self._connect()) as connection:
             with connection:
+                session_ids = [
+                    row[0] for row in connection.execute(
+                        "SELECT id FROM user_sessions WHERE user_id = ? AND revoked_at IS NULL",
+                        (user_id,),
+                    ).fetchall()
+                ]
                 result = connection.execute(
                     """
                     UPDATE user_sessions
@@ -2241,6 +2489,16 @@ class SQLiteTransactionTracker:
                     """,
                     (revoked_at, user_id)
                 )
+                if session_ids:
+                    placeholders = ",".join("?" for _ in session_ids)
+                    connection.execute(
+                        f"""
+                        UPDATE wallet_authorization_nonces
+                        SET used_at = ?
+                        WHERE session_id IN ({placeholders}) AND used_at IS NULL
+                        """,
+                        (revoked_at, *session_ids),
+                    )
 
         return result.rowcount
 
