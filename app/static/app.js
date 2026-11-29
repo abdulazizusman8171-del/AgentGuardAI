@@ -1,8 +1,10 @@
-﻿const form = document.getElementById("transaction-form");
+const form = document.getElementById("transaction-form");
 const button = document.getElementById("evaluate-button");
 const loading = document.getElementById("loading");
 const results = document.getElementById("results");
 const errorMessage = document.getElementById("error-message");
+let aaeConnectedWallet = "";
+let aaeLastAssessedTransaction = null;
 
 form.addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -14,10 +16,28 @@ form.addEventListener("submit", async function (event) {
     button.disabled = true;
     button.textContent = "Evaluating...";
 
+    // A new inspection invalidates any previous authorization snapshot. The
+    // wallet may only sign the exact transaction most recently assessed.
+    aaeLastAssessedTransaction = null;
+    const amountInput = document.getElementById("amount");
+    const rawAmount = amountInput.value.trim();
+    const selectedNetwork = document.getElementById("network").value;
+    if (selectedNetwork === "bnb" && (!rawAmount || !Number.isFinite(Number(rawAmount)) || Number(rawAmount) <= 0)) {
+        loading.classList.add("hidden");
+        errorMessage.textContent = "Enter a valid positive BNB amount before inspection.";
+        errorMessage.classList.remove("hidden");
+        button.disabled = false;
+        button.textContent = "Evaluate Transaction";
+        return;
+    }
+
     const transaction = {
         transaction_id: document.getElementById("transaction_id").value.trim(),
-        amount: Number(document.getElementById("amount").value),
-        network: document.getElementById("network").value,
+        amount: Number(rawAmount),
+        network: selectedNetwork,
+        wallet_address: selectedNetwork === "bnb" ? aaeConnectedWallet : undefined,
+        asset: selectedNetwork === "bnb" ? "BNB" : undefined,
+        calldata: selectedNetwork === "bnb" ? "0x" : undefined,
         recipient_address: document.getElementById("recipient_address").value.trim(),
         recipient_known: document.getElementById("recipient_known").checked,
         new_contract: document.getElementById("new_contract").checked,
@@ -25,6 +45,12 @@ form.addEventListener("submit", async function (event) {
     };
 
     try {
+        if (selectedNetwork === "bnb" && transaction.unlimited_approval) {
+            throw new Error("AAE v1 currently supports native BNB transfers only. Token approval simulations are not supported yet; clear Unlimited token approval or use a future token-approval module.");
+        }
+        if (transaction.network === "bnb" && !transaction.wallet_address) {
+            throw new Error("Connect a wallet on BNB Smart Chain Testnet before inspecting BNB transactions.");
+        }
         const response = await fetch("/intelligence", {
             method: "POST",
             headers: {
@@ -40,6 +66,14 @@ form.addEventListener("submit", async function (event) {
         }
 
         displayResults(data);
+        if (selectedNetwork === "bnb") {
+            // Preserve the exact assessed payload for the later wallet step.
+            // Restore the amount input as well, so browser/wizard UI changes
+            // cannot leave the signing panel with an empty amount field.
+            amountInput.value = String(transaction.amount);
+            aaeLastAssessedTransaction = Object.freeze({ ...transaction });
+            aaeSetStatus("Assessment complete. Wallet authorization will use these exact assessed transaction details.", "success");
+        }
 
     } catch (error) {
         errorMessage.textContent = error.message;
@@ -281,6 +315,267 @@ async function authPost(path, body = {}) {
     const data = await response.json();
     if (!response.ok) { const detail = data.detail; const message = typeof detail === "string" ? detail : Array.isArray(detail) ? detail.map(item => item.msg || JSON.stringify(item)).join("; ") : detail && typeof detail === "object" ? JSON.stringify(detail) : "Request failed."; throw new Error(message); }
     return data;
+}
+
+
+// ==========================================
+// AAE V1 — EIP-712 WALLET AUTHORIZATION
+// This requests a typed-data signature only. It never broadcasts a chain tx.
+// ==========================================
+const aaeConnectButton = document.getElementById("ag-connect-wallet");
+const aaeAuthorizeButton = document.getElementById("ag-wallet-authorize");
+const aaeWalletAccount = document.getElementById("ag-wallet-account");
+const aaeWalletStatus = document.getElementById("ag-wallet-auth-status");
+const AAE_BNB_TESTNET_CHAIN_ID = 97;
+
+function aaeSetStatus(message, state = "info") {
+    if (!aaeWalletStatus) return;
+    aaeWalletStatus.textContent = message;
+    aaeWalletStatus.dataset.state = state;
+}
+
+function aaeShortAddress(address) {
+    return address ? `${address.slice(0, 6)}…${address.slice(-4)}` : "No wallet connected";
+}
+
+function aaeExpandExponent(value) {
+    const text = String(value).toLowerCase();
+    if (!text.includes("e")) return text;
+    const [mantissa, exponentText] = text.split("e");
+    const exponent = Number(exponentText);
+    const negative = mantissa.startsWith("-");
+    const unsigned = negative ? mantissa.slice(1) : mantissa;
+    const [whole, fraction = ""] = unsigned.split(".");
+    const digits = whole + fraction;
+    const point = whole.length + exponent;
+    let expanded;
+    if (point <= 0) expanded = "0." + "0".repeat(-point) + digits;
+    else if (point >= digits.length) expanded = digits + "0".repeat(point - digits.length);
+    else expanded = digits.slice(0, point) + "." + digits.slice(point);
+    return (negative ? "-" : "") + expanded;
+}
+
+function aaeDecimalToWei(value) {
+    const text = aaeExpandExponent(value).trim();
+    if (!/^\d+(?:\.\d+)?$/.test(text)) throw new Error("Enter a valid positive BNB amount.");
+    const [whole, fraction = ""] = text.split(".");
+    if (fraction.length > 18) throw new Error("BNB amount cannot have more than 18 decimal places.");
+    return BigInt(whole) * (10n ** 18n) + BigInt((fraction + "0".repeat(18)).slice(0, 18));
+}
+
+function aaeBuildTransaction(walletAddress) {
+    if (!aaeLastAssessedTransaction) {
+        throw new Error("Inspect this BNB transaction first. Wallet signing is only available for the latest successful assessment.");
+    }
+    const rawAmount = document.getElementById("amount").value.trim();
+    const numericAmount = Number(rawAmount);
+    if (!rawAmount || !Number.isFinite(numericAmount) || numericAmount <= 0) {
+        throw new Error("Enter a valid positive BNB amount.");
+    }
+    // The existing risk engine uses JSON numbers. Ensure conversion to Number
+    // has not changed the exact wei amount before any signature is requested.
+    const enteredWei = aaeDecimalToWei(rawAmount);
+    const serializedWei = aaeDecimalToWei(String(numericAmount));
+    if (enteredWei !== serializedWei) {
+        throw new Error("This amount loses precision in the current risk engine. Use a BNB amount with fewer decimal places.");
+    }
+    const recipient = document.getElementById("recipient_address").value.trim();
+    if (!/^0x[0-9a-fA-F]{40}$/.test(recipient)) throw new Error("Enter a valid EVM recipient address.");
+    const transactionId = document.getElementById("transaction_id").value.trim();
+    if (!transactionId) throw new Error("Enter a transaction reference first.");
+    const candidate = {
+        transaction_id: transactionId,
+        amount: numericAmount,
+        network: "bnb",
+        wallet_address: walletAddress,
+        recipient_address: recipient,
+        recipient_known: document.getElementById("recipient_known").checked,
+        new_contract: document.getElementById("new_contract").checked,
+        unlimited_approval: document.getElementById("unlimited_approval").checked,
+        asset: "BNB",
+        calldata: "0x"
+    };
+    const assessed = aaeLastAssessedTransaction;
+    const fields = ["transaction_id", "amount", "network", "recipient_address", "recipient_known", "new_contract", "unlimited_approval", "asset", "calldata"];
+    const changed = fields.some(field => candidate[field] !== assessed[field]);
+    if (changed) {
+        throw new Error("Transaction details changed after inspection. Run Evaluate Transaction again before requesting a wallet signature.");
+    }
+    if (candidate.unlimited_approval) {
+        throw new Error("AAE v1 supports native BNB only; token approval authorization is not available in this release.");
+    }
+    return { ...assessed, wallet_address: walletAddress };
+}
+
+async function aaeWalletState() {
+    if (!window.ethereum || typeof window.ethereum.request !== "function") {
+        throw new Error("No browser wallet was detected. Install or open MetaMask or another EIP-1193 wallet.");
+    }
+    const accounts = await window.ethereum.request({ method: "eth_accounts" });
+    const chainHex = await window.ethereum.request({ method: "eth_chainId" });
+    if (!accounts || !accounts.length) throw new Error("Connect your wallet first.");
+    const chainId = Number.parseInt(chainHex, 16);
+    if (chainId !== AAE_BNB_TESTNET_CHAIN_ID) {
+        throw new Error("Switch your wallet to BNB Smart Chain Testnet (chain ID 97), then reconnect.");
+    }
+    return { address: accounts[0], chainId };
+}
+
+if (aaeConnectButton) {
+    aaeConnectButton.addEventListener("click", async () => {
+        aaeConnectButton.disabled = true;
+        try {
+            if (!window.ethereum || typeof window.ethereum.request !== "function") {
+                throw new Error("No browser wallet detected. Install or open MetaMask or another EVM wallet.");
+            }
+            const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+            const chainHex = await window.ethereum.request({ method: "eth_chainId" });
+            const chainId = Number.parseInt(chainHex, 16);
+            if (!accounts || !accounts.length) throw new Error("Wallet connection was not granted.");
+            if (chainId !== AAE_BNB_TESTNET_CHAIN_ID) {
+                aaeConnectedWallet = "";
+                aaeAuthorizeButton.disabled = true;
+                throw new Error("Your wallet is on chain " + chainId + ". Switch to BNB Smart Chain Testnet (97) and connect again.");
+            }
+            aaeConnectedWallet = accounts[0];
+            aaeWalletAccount.textContent = aaeShortAddress(aaeConnectedWallet) + " · BNB Testnet";
+            aaeAuthorizeButton.disabled = false;
+            aaeSetStatus("Wallet connected. Review the transaction details, then request a signature.", "success");
+        } catch (error) {
+            aaeSetStatus(error.message, "error");
+        } finally {
+            aaeConnectButton.disabled = false;
+        }
+    });
+}
+
+if (window.ethereum && typeof window.ethereum.on === "function") {
+    window.ethereum.on("accountsChanged", (accounts) => {
+        aaeConnectedWallet = accounts && accounts.length ? accounts[0] : "";
+        if (aaeWalletAccount) aaeWalletAccount.textContent = aaeConnectedWallet ? aaeShortAddress(aaeConnectedWallet) : "No wallet connected";
+        if (aaeAuthorizeButton) aaeAuthorizeButton.disabled = !aaeConnectedWallet;
+        aaeSetStatus(aaeConnectedWallet ? "Wallet account changed. Review the new account before signing." : "Wallet disconnected.", "warning");
+    });
+    window.ethereum.on("chainChanged", (chainHex) => {
+        const chainId = Number.parseInt(chainHex, 16);
+        if (chainId !== AAE_BNB_TESTNET_CHAIN_ID) {
+            aaeConnectedWallet = "";
+            if (aaeAuthorizeButton) aaeAuthorizeButton.disabled = true;
+            if (aaeWalletAccount) aaeWalletAccount.textContent = "Wrong network";
+            aaeSetStatus("Switch back to BNB Smart Chain Testnet (chain ID 97).", "error");
+        }
+    });
+}
+
+if (aaeAuthorizeButton) {
+    aaeAuthorizeButton.addEventListener("click", async () => {
+        aaeAuthorizeButton.disabled = true;
+        aaeConnectButton.disabled = true;
+        try {
+            if (document.getElementById("network").value !== "bnb") {
+                throw new Error("Select BNB Chain in the transaction form before wallet authorization.");
+            }
+            const initialWallet = await aaeWalletState();
+            if (!aaeConnectedWallet || initialWallet.address.toLowerCase() !== aaeConnectedWallet.toLowerCase()) {
+                throw new Error("The connected wallet changed. Reconnect before continuing.");
+            }
+            const transaction = aaeBuildTransaction(initialWallet.address);
+            aaeSetStatus("Step 1 of 5: running the transaction risk assessment…");
+
+            const assessmentResponse = await fetch("/intelligence", {
+                method: "POST", credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(transaction)
+            });
+            const assessment = await assessmentResponse.json();
+            if (!assessmentResponse.ok) throw new Error(assessment.detail || "Security assessment failed.");
+            displayResults(assessment);
+            const decision = assessment.security_report?.decision;
+            if (decision === "BLOCK") {
+                const reasons = assessment.security_report?.reasons || [];
+                throw new Error("AgentGuardAI blocked this transaction: " + (reasons.join("; ") || "security checks did not pass."));
+            }
+            if (!decision) throw new Error("The security engine did not return a valid decision.");
+
+            let approvalId = null;
+            if (decision === "REQUIRE_CONFIRMATION") {
+                if (!approvalApiKey) {
+                    throw new Error("This transaction requires personal approval. Unlock the Approval Center with your Personal Approval Key, then try again.");
+                }
+                aaeSetStatus("Step 2 of 5: creating the required personal approval…");
+                const approvalData = await authPost("/approvals", transaction);
+                if (!approvalData.approval_required || !approvalData.approval?.approval_id) {
+                    throw new Error("The approval service did not create the required approval record.");
+                }
+                approvalId = approvalData.approval.approval_id;
+                const approveResponse = await fetch("/approvals/" + encodeURIComponent(approvalId) + "/approve", {
+                    method: "POST", credentials: "same-origin",
+                    headers: authHeaders({ "X-Approval-Key": approvalApiKey }),
+                    body: JSON.stringify(transaction)
+                });
+                const approveData = await approveResponse.json();
+                if (!approveResponse.ok) throw new Error(approveData.detail || "Personal approval failed.");
+                if (approveData.status !== "APPROVED" && approveData.approved !== true) {
+                    // The approval endpoint's response shape may expose an alternate
+                    // success flag; do not proceed unless it explicitly confirms.
+                    if (approveData.success !== true) throw new Error("Approval was not confirmed by the server.");
+                }
+            }
+
+            aaeSetStatus("Step 3 of 5: requesting a short-lived EIP-712 intent…");
+            const issued = await authPost("/authorization/nonce", {
+                transaction, wallet_address: initialWallet.address, chain_id: AAE_BNB_TESTNET_CHAIN_ID
+            });
+            if (!issued.authorization || !issued.nonce || !issued.expires_at) {
+                throw new Error("Authorization service returned an incomplete signing request.");
+            }
+
+            const beforeSign = await aaeWalletState();
+            if (beforeSign.address.toLowerCase() !== initialWallet.address.toLowerCase()) {
+                throw new Error("Wallet account changed before signing. Start again with the intended wallet.");
+            }
+            aaeSetStatus("Step 4 of 5: review the EIP-712 message in your wallet. No transaction is being sent.");
+            const signature = await window.ethereum.request({
+                method: "eth_signTypedData_v4",
+                params: [initialWallet.address, JSON.stringify(issued.authorization)]
+            });
+            if (typeof signature !== "string" || !/^0x[0-9a-fA-F]{130}$/.test(signature)) {
+                throw new Error("Wallet returned an invalid signature format.");
+            }
+            const afterSign = await aaeWalletState();
+            if (afterSign.address.toLowerCase() !== initialWallet.address.toLowerCase()) {
+                throw new Error("Wallet account changed after signing. The authorization will not be submitted.");
+            }
+
+            aaeSetStatus("Step 5 of 5: verifying the wallet signature and running the protected simulation…");
+            const processPayload = {
+                ...transaction,
+                wallet_authorization: {
+                    nonce: issued.nonce,
+                    expires_at: issued.expires_at,
+                    signature,
+                    chain_id: AAE_BNB_TESTNET_CHAIN_ID
+                }
+            };
+            if (approvalId) processPayload.approval_id = approvalId;
+            const processResponse = await fetch("/process", {
+                method: "POST", credentials: "same-origin",
+                headers: authHeaders(), body: JSON.stringify(processPayload)
+            });
+            const processData = await processResponse.json();
+            if (!processResponse.ok) throw new Error(processData.detail || "Wallet authorization or simulation failed.");
+            const status = processData.execution_result?.status || "UNKNOWN";
+            aaeSetStatus("Wallet signature verified. AgentGuardAI simulation result: " + status + ". No blockchain transaction was broadcast.", status === "EXECUTED" ? "success" : "warning");
+            const executionNode = document.getElementById("execution-status");
+            if (executionNode) executionNode.textContent = "SIMULATED ONLY: " + status;
+            if (typeof loadTransactionHistory === "function") await loadTransactionHistory();
+        } catch (error) {
+            aaeSetStatus(error.message || "Wallet authorization failed.", "error");
+        } finally {
+            aaeAuthorizeButton.disabled = !aaeConnectedWallet;
+            aaeConnectButton.disabled = false;
+        }
+    });
 }
 function showOneTimeKey(data) {
     approvalApiKey = data.approval_key;

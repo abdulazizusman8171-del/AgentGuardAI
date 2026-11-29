@@ -6427,3 +6427,75 @@ footer {
 }
 
 
+
+
+/* AAE v1 wallet authorization panel */
+.ag-wallet-auth-panel {
+    margin-top: 22px;
+    padding: 20px;
+    border: 1px solid rgba(98, 223, 195, .28);
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(7, 28, 35, .92), rgba(12, 24, 39, .94));
+}
+.ag-wallet-auth-heading, .ag-wallet-auth-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+.ag-wallet-auth-heading h3 { margin: 8px 0; color: #eaf8f5; font-size: 17px; }
+.ag-wallet-auth-heading p { margin: 0; color: #9fb4c3; font-size: 12px; line-height: 1.6; }
+.ag-wallet-network-badge { flex: 0 0 auto; padding: 7px 10px; border: 1px solid rgba(98,223,195,.35); border-radius: 20px; color: #75e6cf; font-size: 10px; font-weight: 800; }
+.ag-wallet-auth-controls { justify-content: flex-start; flex-wrap: wrap; margin: 17px 0 12px; }
+.ag-wallet-secondary, .ag-wallet-primary { min-height: 42px; padding: 10px 15px; border-radius: 8px; font-weight: 750; cursor: pointer; }
+.ag-wallet-secondary { border: 1px solid #4b7d83; background: transparent; color: #9cebdc; }
+.ag-wallet-primary { width: 100%; border: 0; background: #62dfc3; color: #071b1b; }
+.ag-wallet-primary:disabled, .ag-wallet-secondary:disabled { opacity: .5; cursor: not-allowed; }
+.ag-wallet-account { color: #c8d7e2; font-size: 12px; overflow-wrap: anywhere; }
+.ag-wallet-auth-status { min-height: 20px; margin: 12px 0; color: #b9c9d6; font-size: 12px; line-height: 1.6; }
+.ag-wallet-auth-status[data-state="success"] { color: #77e5c4; }
+.ag-wallet-auth-status[data-state="error"] { color: #ff9a9a; }
+.ag-wallet-auth-status[data-state="warning"] { color: #f5ce83; }
+.ag-wallet-safety-notice { display: grid; gap: 5px; padding: 11px 12px; border: 1px solid rgba(245, 206, 131, .22); border-radius: 8px; background: rgba(83, 58, 17, .18); }
+.ag-wallet-safety-notice strong { color: #f5ce83; font-size: 11px; }
+.ag-wallet-safety-notice span { color: #aebdca; font-size: 10px; line-height: 1.5; }
+@media (max-width: 600px) {
+    .ag-wallet-auth-heading { align-items: flex-start; flex-direction: column; }
+    .ag-wallet-auth-panel { padding: 15px; }
+    .ag-wallet-secondary { width: 100%; }
+}
+
+
+/* AGENTGUARDAI UNIVERSAL SECURITY INFRASTRUCTURE — DASHBOARD REFINEMENT */
+:root { --ag-bg:#070d18; --ag-surface:#0d1728; --ag-surface-raised:#111f33; --ag-border:rgba(148,180,207,.16); --ag-muted:#91a5bb; --ag-text:#e8f0f8; --ag-accent:#68e0c2; --ag-blue:#75a9ff; }
+body { background:radial-gradient(ellipse at 72% -10%,rgba(35,91,115,.20),transparent 38%),var(--ag-bg); color:var(--ag-text); }
+.sidebar { background:rgba(9,18,32,.97); border-right:1px solid var(--ag-border); }
+.brand { margin-bottom:34px; } .brand-icon { background:linear-gradient(145deg,#2a8b87,#2455a2); box-shadow:0 8px 24px rgba(43,142,143,.22); } .brand span { color:var(--ag-accent); }
+.sidebar nav { gap:7px; } .sidebar nav a { border:1px solid transparent; font-size:13px; }
+.sidebar nav a:hover,.sidebar nav a.active { background:rgba(73,133,171,.14); border-color:rgba(104,224,194,.20); color:#e9fffa; }
+.sidebar nav a.nav-primary-link { color:var(--ag-accent); background:rgba(66,174,151,.09); }
+.main-content { max-width:1720px; padding:30px clamp(18px,3vw,48px); }
+.topbar { padding:0 0 22px; border-bottom:1px solid var(--ag-border); } .topbar h1 { letter-spacing:-.04em; font-size:clamp(22px,2vw,30px); }
+.topbar-subtitle { color:var(--ag-muted); font-size:.62em; font-weight:500; letter-spacing:0; } .topbar p,.panel-heading p { color:var(--ag-muted); }
+.ag-command-center { margin-top:24px; padding:clamp(22px,3vw,38px); border:1px solid rgba(104,224,194,.19); border-radius:20px; background:linear-gradient(120deg,rgba(14,34,48,.96),rgba(11,22,39,.98) 62%,rgba(15,31,51,.96)); box-shadow:0 24px 70px rgba(0,0,0,.20); }
+.ag-command-intro h2 { max-width:760px; font-size:clamp(32px,4vw,54px); line-height:1.04; letter-spacing:-.055em; } .ag-command-intro>p { max-width:660px; color:#a9bdce; font-size:15px; line-height:1.8; }
+.ag-command-eyebrow,.ag-tx-eyebrow { color:var(--ag-accent); letter-spacing:.16em; } .ag-command-primary { background:linear-gradient(110deg,#6ce3c3,#68b9ce); color:#061923; border-radius:9px; box-shadow:0 8px 26px rgba(77,191,174,.16); }
+.ag-command-secondary { border:1px solid var(--ag-border); border-radius:9px; }
+.ag-command-status-panel,.ag-command-metric,.ag-command-product { background:rgba(5,14,27,.48); border:1px solid var(--ag-border); border-radius:13px; }
+.ag-command-status-panel { padding:20px; } .ag-command-live strong { color:#f3d28a; } .ag-command-metrics { gap:12px; } .ag-command-metric { padding:17px; } .ag-command-metric strong { color:#e8f8f5; }
+.ag-command-products { margin-top:30px; } .ag-command-product { padding:20px; transition:transform .2s ease,border-color .2s ease,background .2s ease; }
+.ag-command-product:hover { transform:translateY(-3px); border-color:rgba(104,224,194,.42); background:rgba(17,39,55,.82); }
+.ag-platform-principles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:26px; }
+.ag-platform-principles>div { display:grid; grid-template-columns:30px 1fr; column-gap:9px; align-items:center; padding:13px; border:1px solid var(--ag-border); border-radius:10px; background:rgba(5,14,27,.34); }
+.ag-platform-principles>div>span { grid-row:span 2; color:var(--ag-accent); font-size:11px; font-weight:800; } .ag-platform-principles strong { font-size:12px; } .ag-platform-principles small { color:var(--ag-muted); font-size:10px; line-height:1.45; }
+.ag-transaction-console { margin-top:26px; border:1px solid rgba(104,224,194,.24); border-radius:17px; background:linear-gradient(145deg,rgba(14,29,46,.98),rgba(9,19,33,.98)); box-shadow:0 20px 55px rgba(0,0,0,.18); }
+.ag-tx-heading { border-bottom:1px solid var(--ag-border); padding-bottom:20px; } .ag-tx-heading h2 { letter-spacing:-.035em; }
+.ag-tx-input-panel,.ag-tx-process-panel { background:rgba(5,13,25,.46); border:1px solid var(--ag-border); border-radius:12px; }
+.ag-tx-input-panel input,.ag-tx-input-panel select { background:#091525; border-color:rgba(145,165,187,.24); color:var(--ag-text); }
+.ag-tx-submit-area button,#evaluate-button { background:linear-gradient(110deg,#68dfc1,#6bbbd0); color:#061923; font-weight:850; border-radius:9px; }
+.ag-tx-results { border:1px solid var(--ag-border); border-radius:16px; background:var(--ag-surface); }
+.ag-public-progress { margin-top:28px; } .near-network-panel,.near-market-section,.panel,.ag-progress-card { border-radius:13px; }
+.protection-section { margin-top:28px; } .protection-section .dashboard-section-title { padding-bottom:8px; }
+footer { color:#71869b; border-top:1px solid var(--ag-border); }
+@media(max-width:900px) { .ag-platform-principles { grid-template-columns:repeat(2,minmax(0,1fr)); } .main-content { padding:22px 18px; } }
+@media(max-width:600px) { .ag-platform-principles { grid-template-columns:1fr 1fr; } .ag-command-center { padding:19px; border-radius:14px; } .ag-command-intro h2 { font-size:34px; } .topbar { align-items:flex-start; flex-direction:column; } .topbar-subtitle { display:block; margin-top:4px; } }

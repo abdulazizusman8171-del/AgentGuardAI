@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -33,9 +33,9 @@
 
     <details class="nav-group" open>
         <summary class="nav-group-label">PROTECTION</summary>
-        <a href="#transaction">
+        <a href="#transaction" class="nav-primary-link">
             <span class="nav-icon">⬡</span>
-            Transaction Protection
+            Pre-Execution Security
         </a>
         <a href="#approvals">
             <span class="nav-icon">✓</span>
@@ -112,8 +112,8 @@
 
             <header class="topbar">
                 <div>
-                    <h1>AgentGuardAI Security Platform</h1>
-                    <p>Pre-execution transaction analysis, access security and blockchain intelligence.</p>
+                    <h1>AgentGuardAI <span class="topbar-subtitle">Security Infrastructure</span></h1>
+                    <p>Inspect first. Authorize deliberately. Protect digital assets across connected networks.</p>
                 </div>
 
                 <div class="system-status status-checking" id="systemStatus" role="status" aria-live="polite">
@@ -129,16 +129,15 @@
             <span class="ag-command-eyebrow">AGENTGUARDAI / SECURITY COMMAND CENTER</span>
             <h2>Analyse Before Execution<span>.</span></h2>
             <p>
-                Inspect transactions, identify security risks and evaluate
-                digital interactions before they reach execution.
+                A pre-execution security layer for proposed blockchain transactions, wallet authorization and connected digital services.
             </p>
 
             <div class="ag-command-actions">
                 <a href="#transaction" class="ag-command-primary">
-                    Inspect a Transaction <span>→</span>
+                    Run a Security Inspection <span>→</span>
                 </a>
                 <a href="#intelligence" class="ag-command-secondary">
-                    Explore Intelligence
+                    View Security Capabilities
                 </a>
             </div>
         </div>
@@ -148,7 +147,7 @@
             <div class="ag-command-live">
                 <span class="ag-command-live-dot"></span>
                 <span>Security Engine</span>
-                <strong>HEALTH CHECK</strong>
+                <strong>CHECKING LIVE STATUS</strong>
             </div>
             <div class="ag-command-status-divider"></div>
             <div class="ag-command-status-row">
@@ -169,14 +168,14 @@
     <div class="ag-command-metrics">
         <article class="ag-command-metric">
             <span class="ag-metric-label">RISK ENGINE</span>
-            <strong>RULE-BASED</strong>
-            <p>Configured transaction risk evaluation</p>
+            <strong>DETERMINISTIC RULES</strong>
+            <p>Risk signals and policy-based assessment</p>
         </article>
 
         <article class="ag-command-metric">
             <span class="ag-metric-label">NETWORK ARCHITECTURE</span>
             <strong>MULTI-CHAIN</strong>
-            <p>Multi-chain architecture; live network intelligence currently includes NEAR, with BNB testnet contract integration.</p>
+            <p>Multi-chain product architecture with clearly scoped network capabilities.</p>
         </article>
 
         <article class="ag-command-metric">
@@ -184,6 +183,13 @@
             <strong>INSPECTION FIRST</strong>
             <p>No real transaction is signed or broadcast</p>
         </article>
+    </div>
+
+    <div class="ag-platform-principles" aria-label="Platform operating principles">
+        <div><span>01</span><strong>Inspect</strong><small>Evaluate before execution</small></div>
+        <div><span>02</span><strong>Decide</strong><small>Review findings and policy</small></div>
+        <div><span>03</span><strong>Authorize</strong><small>Separate, explicit authorization</small></div>
+        <div><span>04</span><strong>Control</strong><small>Execution safeguards remain independent</small></div>
     </div>
 
     <div class="ag-command-products">
@@ -220,6 +226,236 @@
                 <span class="ag-product-link">Explore intelligence →</span>
             </a>
         </div>
+    </div>
+
+</section>
+
+    <section class="ag-transaction-console" id="transaction">
+
+    <div class="ag-tx-heading">
+        <div>
+            <span class="ag-tx-eyebrow">AGENTGUARDAI / CORE SECURITY ENGINE</span>
+            <h2>Transaction Protection</h2>
+            <p>Inspect a proposed transaction before it reaches execution.</p>
+        </div>
+        <span class="ag-tx-beta">PRE-EXECUTION INSPECTION</span>
+    </div>
+
+    <div class="ag-tx-layout">
+
+        <div class="ag-tx-input-panel">
+            <div class="ag-tx-panel-heading">
+                <div>
+                    <span class="ag-tx-step">01 / TRANSACTION INPUT</span>
+                    <h3>Transaction Details</h3>
+                </div>
+                <span class="ag-tx-icon">⌁</span>
+            </div>
+
+            <form id="transaction-form">
+
+                <div class="ag-tx-form-grid">
+
+                    <div class="form-group">
+                        <label for="transaction_id">Transaction Reference</label>
+                        <input type="text" id="transaction_id"
+                               placeholder="transaction-001" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="network">Blockchain Network</label>
+                        <select id="network" required>
+                            <option value="near" selected>NEAR</option>
+                            <option value="bnb">BNB Chain</option>
+                            <option value="ethereum">Ethereum</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="amount">Transaction Amount</label>
+                        <input type="number" id="amount" min="0"
+                               step="any" placeholder="0.01" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="recipient_address">Recipient Address</label>
+                        <input type="text" id="recipient_address"
+                               placeholder="Enter recipient address" required>
+                    </div>
+
+                </div>
+
+                <div class="ag-tx-security-options">
+                    <span class="ag-tx-step">02 / SECURITY CONTEXT</span>
+
+                    <label>
+                        <input type="checkbox" id="recipient_known">
+                        <span>
+                            <strong>Known recipient</strong>
+                            <small>Recipient is recognised by the submitter.</small>
+                        </span>
+                    </label>
+
+                    <label>
+                        <input type="checkbox" id="new_contract">
+                        <span>
+                            <strong>New contract interaction</strong>
+                            <small>Proposed interaction involves a new contract.</small>
+                        </span>
+                    </label>
+
+                    <label>
+                        <input type="checkbox" id="unlimited_approval">
+                        <span>
+                            <strong>Unlimited token approval</strong>
+                            <small>Proposed transaction includes unlimited approval.</small>
+                        </span>
+                    </label>
+                </div>
+
+                <div class="ag-tx-submit-area">
+                    <button type="submit" id="evaluate-button">
+                        Inspect Transaction <span>→</span>
+                    </button>
+                    <p>Inspection only. This action does not sign or broadcast a transaction.</p>
+                </div>
+
+            </form>
+
+            <div id="loading" class="hidden ag-tx-loading" role="status">
+                <span class="ag-tx-spinner"></span>
+                Analysing transaction security signals...
+            </div>
+
+            <div id="error-message" class="error hidden" role="alert"></div>
+
+            <section class="ag-wallet-auth-panel" aria-labelledby="ag-wallet-auth-title">
+                <div class="ag-wallet-auth-heading">
+                    <div>
+                        <span class="ag-tx-step">03 / WALLET AUTHORIZATION</span>
+                        <h3 id="ag-wallet-auth-title">Authorize a BNB Testnet simulation</h3>
+                        <p>Connect your wallet, review the exact intent and sign it with EIP-712. Your private key stays in your wallet.</p>
+                    </div>
+                    <span class="ag-wallet-network-badge">CHAIN ID 97</span>
+                </div>
+                <div class="ag-wallet-auth-controls">
+                    <button type="button" id="ag-connect-wallet" class="ag-wallet-secondary">Connect EVM Wallet</button>
+                    <span id="ag-wallet-account" class="ag-wallet-account">No wallet connected</span>
+                </div>
+                <button type="button" id="ag-wallet-authorize" class="ag-wallet-primary" disabled>
+                    Sign Intent &amp; Run Security Simulation
+                </button>
+                <p id="ag-wallet-auth-status" class="ag-wallet-auth-status" role="status" aria-live="polite">
+                    Connect an EVM wallet on BNB Smart Chain Testnet (chain ID 97) to begin.
+                </p>
+                <div class="ag-wallet-safety-notice">
+                    <strong>Simulation only — no blockchain transaction will be sent.</strong>
+                    <span>This flow requests an EIP-712 message signature only. It never calls eth_sendTransaction and never broadcasts funds.</span>
+                </div>
+            </section>
+        </div>
+
+        <aside class="ag-tx-process-panel">
+            <span class="ag-tx-step">INSPECTION WORKFLOW</span>
+            <h3>How protection works</h3>
+
+            <div class="ag-tx-process-step">
+                <span>01</span>
+                <div>
+                    <strong>Transaction submitted</strong>
+                    <p>Proposed transaction details enter the inspection engine.</p>
+                </div>
+            </div>
+
+            <div class="ag-tx-process-step">
+                <span>02</span>
+                <div>
+                    <strong>Risk assessment</strong>
+                    <p>Configured security rules and available network checks are evaluated.</p>
+                </div>
+            </div>
+
+            <div class="ag-tx-process-step">
+                <span>03</span>
+                <div>
+                    <strong>Security decision</strong>
+                    <p>The engine returns its assessment and any identified findings.</p>
+                </div>
+            </div>
+
+            <div class="ag-tx-process-step">
+                <span>04</span>
+                <div>
+                    <strong>Execution remains separate</strong>
+                    <p>Inspection does not sign, broadcast or execute the transaction.</p>
+                </div>
+            </div>
+
+            <div class="ag-tx-safety-note">
+                <strong>Execution safeguard</strong>
+                <p>A permitted inspection is not proof that a transaction is safe or authorization to execute it.</p>
+            </div>
+        </aside>
+
+    </div>
+</section>
+
+<section class="ag-tx-results hidden" id="results">
+
+    <div class="ag-tx-heading">
+        <div>
+            <span class="ag-tx-eyebrow">AGENTGUARDAI / INSPECTION REPORT</span>
+            <h2>Security Assessment</h2>
+            <p>Review the actual findings returned by the security engine.</p>
+        </div>
+        <span class="ag-tx-report-badge">ASSESSMENT REPORT</span>
+    </div>
+
+    <div class="ag-tx-result-overview">
+
+        <article class="ag-tx-score-card">
+            <span class="ag-tx-step">RISK SCORE</span>
+            <h2 id="risk-score">--</h2>
+            <p>Configured assessment score</p>
+        </article>
+
+        <article class="ag-tx-decision-card">
+            <span class="ag-tx-step">SECURITY DECISION</span>
+            <h2 id="decision">--</h2>
+            <p>Decision returned by the backend</p>
+        </article>
+
+        <article class="ag-tx-findings-card">
+            <span class="ag-tx-step">TOTAL FINDINGS</span>
+            <h2 id="finding-count">--</h2>
+            <p>Identified security findings</p>
+        </article>
+
+    </div>
+
+    <div class="ag-tx-summary-panel">
+        <span class="ag-tx-step">ASSESSMENT SUMMARY</span>
+        <div id="summary"></div>
+    </div>
+
+    <div id="bnb-preflight-panel" class="ag-tx-summary-panel hidden">
+        <span class="ag-tx-step">BNB V7 ON-CHAIN PREFLIGHT</span>
+        <div id="bnb-preflight-results"></div>
+    </div>
+
+    <div class="ag-tx-execution-panel">
+        <div>
+            <span class="ag-tx-step">EXECUTION RECORD</span>
+            <h3>Transaction Execution Status</h3>
+        </div>
+        <strong id="execution-status">NOT EXECUTED</strong>
+        <p>Security inspection is separate from transaction signing and broadcasting.</p>
+    </div>
+
+    <div class="ag-tx-findings-panel">
+        <span class="ag-tx-step">SECURITY INTELLIGENCE</span>
+        <h3>Detailed Findings</h3>
+        <div id="intelligence-results"></div>
     </div>
 
 </section>
@@ -1042,215 +1278,11 @@
             <div class="protection-section">
     <div class="section-heading dashboard-section-title">
         <div>
-            <h2>Transaction Protection Center</h2>
-            <p>Evaluate transactions, review history and manage authorization.</p>
+            <h2>Security Operations</h2>
+            <p>Review assessments, authorization decisions and security activity.</p>
         </div>
     </div>
 
-    <section class="ag-transaction-console" id="transaction">
-
-    <div class="ag-tx-heading">
-        <div>
-            <span class="ag-tx-eyebrow">AGENTGUARDAI / CORE SECURITY ENGINE</span>
-            <h2>Transaction Protection</h2>
-            <p>Inspect a proposed transaction before it reaches execution.</p>
-        </div>
-        <span class="ag-tx-beta">PRE-EXECUTION INSPECTION</span>
-    </div>
-
-    <div class="ag-tx-layout">
-
-        <div class="ag-tx-input-panel">
-            <div class="ag-tx-panel-heading">
-                <div>
-                    <span class="ag-tx-step">01 / TRANSACTION INPUT</span>
-                    <h3>Transaction Details</h3>
-                </div>
-                <span class="ag-tx-icon">⌁</span>
-            </div>
-
-            <form id="transaction-form">
-
-                <div class="ag-tx-form-grid">
-
-                    <div class="form-group">
-                        <label for="transaction_id">Transaction Reference</label>
-                        <input type="text" id="transaction_id"
-                               placeholder="transaction-001" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="network">Blockchain Network</label>
-                        <select id="network" required>
-                            <option value="near" selected>NEAR</option>
-                            <option value="bnb">BNB Chain</option>
-                            <option value="ethereum">Ethereum</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="amount">Transaction Amount</label>
-                        <input type="number" id="amount" min="0"
-                               step="any" placeholder="0.01" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="recipient_address">Recipient Address</label>
-                        <input type="text" id="recipient_address"
-                               placeholder="Enter recipient address" required>
-                    </div>
-
-                </div>
-
-                <div class="ag-tx-security-options">
-                    <span class="ag-tx-step">02 / SECURITY CONTEXT</span>
-
-                    <label>
-                        <input type="checkbox" id="recipient_known">
-                        <span>
-                            <strong>Known recipient</strong>
-                            <small>Recipient is recognised by the submitter.</small>
-                        </span>
-                    </label>
-
-                    <label>
-                        <input type="checkbox" id="new_contract">
-                        <span>
-                            <strong>New contract interaction</strong>
-                            <small>Proposed interaction involves a new contract.</small>
-                        </span>
-                    </label>
-
-                    <label>
-                        <input type="checkbox" id="unlimited_approval">
-                        <span>
-                            <strong>Unlimited token approval</strong>
-                            <small>Proposed transaction includes unlimited approval.</small>
-                        </span>
-                    </label>
-                </div>
-
-                <div class="ag-tx-submit-area">
-                    <button type="submit" id="evaluate-button">
-                        Inspect Transaction <span>→</span>
-                    </button>
-                    <p>Inspection only. This action does not sign or broadcast a transaction.</p>
-                </div>
-
-            </form>
-
-            <div id="loading" class="hidden ag-tx-loading" role="status">
-                <span class="ag-tx-spinner"></span>
-                Analysing transaction security signals...
-            </div>
-
-            <div id="error-message" class="error hidden" role="alert"></div>
-        </div>
-
-        <aside class="ag-tx-process-panel">
-            <span class="ag-tx-step">INSPECTION WORKFLOW</span>
-            <h3>How protection works</h3>
-
-            <div class="ag-tx-process-step">
-                <span>01</span>
-                <div>
-                    <strong>Transaction submitted</strong>
-                    <p>Proposed transaction details enter the inspection engine.</p>
-                </div>
-            </div>
-
-            <div class="ag-tx-process-step">
-                <span>02</span>
-                <div>
-                    <strong>Risk assessment</strong>
-                    <p>Configured security rules and available network checks are evaluated.</p>
-                </div>
-            </div>
-
-            <div class="ag-tx-process-step">
-                <span>03</span>
-                <div>
-                    <strong>Security decision</strong>
-                    <p>The engine returns its assessment and any identified findings.</p>
-                </div>
-            </div>
-
-            <div class="ag-tx-process-step">
-                <span>04</span>
-                <div>
-                    <strong>Execution remains separate</strong>
-                    <p>Inspection does not sign, broadcast or execute the transaction.</p>
-                </div>
-            </div>
-
-            <div class="ag-tx-safety-note">
-                <strong>Execution safeguard</strong>
-                <p>A permitted inspection is not proof that a transaction is safe or authorization to execute it.</p>
-            </div>
-        </aside>
-
-    </div>
-</section>
-
-<section class="ag-tx-results hidden" id="results">
-
-    <div class="ag-tx-heading">
-        <div>
-            <span class="ag-tx-eyebrow">AGENTGUARDAI / INSPECTION REPORT</span>
-            <h2>Security Assessment</h2>
-            <p>Review the actual findings returned by the security engine.</p>
-        </div>
-        <span class="ag-tx-report-badge">ASSESSMENT REPORT</span>
-    </div>
-
-    <div class="ag-tx-result-overview">
-
-        <article class="ag-tx-score-card">
-            <span class="ag-tx-step">RISK SCORE</span>
-            <h2 id="risk-score">--</h2>
-            <p>Configured assessment score</p>
-        </article>
-
-        <article class="ag-tx-decision-card">
-            <span class="ag-tx-step">SECURITY DECISION</span>
-            <h2 id="decision">--</h2>
-            <p>Decision returned by the backend</p>
-        </article>
-
-        <article class="ag-tx-findings-card">
-            <span class="ag-tx-step">TOTAL FINDINGS</span>
-            <h2 id="finding-count">--</h2>
-            <p>Identified security findings</p>
-        </article>
-
-    </div>
-
-    <div class="ag-tx-summary-panel">
-        <span class="ag-tx-step">ASSESSMENT SUMMARY</span>
-        <div id="summary"></div>
-    </div>
-
-    <div id="bnb-preflight-panel" class="ag-tx-summary-panel hidden">
-        <span class="ag-tx-step">BNB V7 ON-CHAIN PREFLIGHT</span>
-        <div id="bnb-preflight-results"></div>
-    </div>
-
-    <div class="ag-tx-execution-panel">
-        <div>
-            <span class="ag-tx-step">EXECUTION RECORD</span>
-            <h3>Transaction Execution Status</h3>
-        </div>
-        <strong id="execution-status">NOT EXECUTED</strong>
-        <p>Security inspection is separate from transaction signing and broadcasting.</p>
-    </div>
-
-    <div class="ag-tx-findings-panel">
-        <span class="ag-tx-step">SECURITY INTELLIGENCE</span>
-        <h3>Detailed Findings</h3>
-        <div id="intelligence-results"></div>
-    </div>
-
-</section>
 <!-- Transaction History -->
 <section class="panel" id="history">
     <div class="panel-heading panel-toolbar">
@@ -1754,7 +1786,7 @@ except AgentGuardError as error:
 
     </div>
 
-    <script src="/static/app.js?v=20261126-v84-slower-carousel"></script>
+    <script src="/static/app.js?v=20261129-aae-wallet-v1"></script>
 
 </body>
 </html>
