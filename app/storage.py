@@ -1028,9 +1028,21 @@ class SQLiteTransactionTracker:
                 decision TEXT NOT NULL,
                 reasons_json TEXT NOT NULL,
                 execution_status TEXT NOT NULL DEFAULT 'NOT_EXECUTED',
-                assessed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                assessed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                owner_user_id INTEGER
             )
         """)
+
+        # Additive migration: preserve all existing assessments as unowned.
+        columns = {
+            row[1] for row in connection.execute(
+                "PRAGMA table_info(transaction_assessments)"
+            ).fetchall()
+        }
+        if "owner_user_id" not in columns:
+            connection.execute(
+                "ALTER TABLE transaction_assessments ADD COLUMN owner_user_id INTEGER"
+            )
 
         connection.execute("""
             CREATE INDEX IF NOT EXISTS
@@ -1042,10 +1054,16 @@ class SQLiteTransactionTracker:
         self,
         transaction,
         security_report,
-        execution_status="NOT_EXECUTED"
+        execution_status="NOT_EXECUTED",
+        owner_user_id=None
     ):
 
         import json
+
+        if owner_user_id is not None and (
+            type(owner_user_id) is not int or owner_user_id <= 0
+        ):
+            raise ValueError("Invalid assessment owner")
 
         if not isinstance(transaction, dict):
             raise ValueError("Transaction must be a dictionary")
@@ -1105,6 +1123,12 @@ class SQLiteTransactionTracker:
                 self._ensure_assessments_table(connection)
 
                 connection.execute("""
+                    CREATE INDEX IF NOT EXISTS
+                    idx_assessment_owner
+                    ON transaction_assessments(owner_user_id, id)
+                """)
+
+                connection.execute("""
                     INSERT INTO transaction_assessments (
                         transaction_id,
                         network,
@@ -1113,9 +1137,10 @@ class SQLiteTransactionTracker:
                         risk_score,
                         decision,
                         reasons_json,
-                        execution_status
+                        execution_status,
+                        owner_user_id
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     transaction_id,
                     network.strip().lower(),
@@ -1124,12 +1149,16 @@ class SQLiteTransactionTracker:
                     risk_score,
                     decision,
                     json.dumps(reasons),
-                    execution_status
+                    execution_status,
+                    owner_user_id
                 ))
 
-    def get_assessment_history(self, limit=50):
+    def get_assessment_history(self, owner_user_id, limit=50):
 
         import json
+
+        if type(owner_user_id) is not int or owner_user_id <= 0:
+            raise ValueError("A valid assessment owner is required")
 
         if type(limit) is not int or not 1 <= limit <= 200:
             raise ValueError("Limit must be between 1 and 200")
@@ -1137,6 +1166,12 @@ class SQLiteTransactionTracker:
         with closing(self._connect()) as connection:
 
             self._ensure_assessments_table(connection)
+
+            connection.execute("""
+                CREATE INDEX IF NOT EXISTS
+                idx_assessment_owner
+                ON transaction_assessments(owner_user_id, id)
+            """)
 
             rows = connection.execute("""
                 SELECT
@@ -1151,9 +1186,10 @@ class SQLiteTransactionTracker:
                     execution_status,
                     assessed_at
                 FROM transaction_assessments
+                WHERE owner_user_id = ?
                 ORDER BY id DESC
                 LIMIT ?
-            """, (limit,)).fetchall()
+            """, (owner_user_id, limit)).fetchall()
 
         columns = [
             "id",

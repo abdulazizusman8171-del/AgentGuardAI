@@ -1,4 +1,4 @@
-﻿import time
+import time
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -722,6 +722,117 @@ class TestAgentGuardAPI(unittest.TestCase):
         self.assertEqual(history[0]["decision"], "ALLOW")
         self.assertEqual(history[0]["execution_status"], "FAILED")
 
+    def test_transaction_history_requires_authentication(self):
+        anonymous = TestClient(api.app)
+        try:
+            response = anonymous.get("/transactions/history")
+            self.assertEqual(response.status_code, 401)
+        finally:
+            anonymous.close()
+
+    def test_transaction_history_isolated_by_owner(self):
+        import time
+        from app.auth import hash_password
+
+        password_hash, password_salt = hash_password(
+            "OtherUserPassword123!"
+        )
+
+        other_id = self.tracker.create_user(
+            "transaction-owner@example.com",
+            password_hash,
+            password_salt,
+            int(time.time())
+        )
+        self.tracker.verify_user_email(other_id, int(time.time()))
+
+        other_client = TestClient(api.app)
+
+        try:
+            login = other_client.post(
+                "/auth/login",
+                json={
+                    "email": "transaction-owner@example.com",
+                    "password": "OtherUserPassword123!"
+                }
+            )
+            self.assertEqual(login.status_code, 200)
+
+            own_transaction = self.safe_transaction.copy()
+            own_transaction["transaction_id"] = "owner-a-history-001"
+
+            other_transaction = self.safe_transaction.copy()
+            other_transaction["transaction_id"] = "owner-b-history-001"
+
+            own_response = self.client.post(
+                "/intelligence",
+                json=own_transaction
+            )
+            other_response = other_client.post(
+                "/intelligence",
+                json=other_transaction
+            )
+
+            self.assertEqual(own_response.status_code, 200)
+            self.assertEqual(other_response.status_code, 200)
+
+            own_history = self.client.get(
+                "/transactions/history"
+            )
+            other_history = other_client.get(
+                "/transactions/history"
+            )
+
+            self.assertEqual(own_history.status_code, 200)
+            self.assertEqual(other_history.status_code, 200)
+
+            own_ids = {
+                item["transaction_id"]
+                for item in own_history.json()["transactions"]
+            }
+            other_ids = {
+                item["transaction_id"]
+                for item in other_history.json()["transactions"]
+            }
+
+            self.assertIn("owner-a-history-001", own_ids)
+            self.assertNotIn("owner-b-history-001", own_ids)
+
+            self.assertIn("owner-b-history-001", other_ids)
+            self.assertNotIn("owner-a-history-001", other_ids)
+
+        finally:
+            other_client.close()
+
+    def test_anonymous_assessment_hidden_from_private_history(self):
+        anonymous = TestClient(api.app)
+
+        try:
+            transaction = self.safe_transaction.copy()
+            transaction["transaction_id"] = "anonymous-history-001"
+
+            response = anonymous.post(
+                "/intelligence",
+                json=transaction
+            )
+
+            self.assertEqual(response.status_code, 200)
+
+            history = self.client.get(
+                "/transactions/history"
+            )
+
+            self.assertEqual(history.status_code, 200)
+
+            transaction_ids = {
+                item["transaction_id"]
+                for item in history.json()["transactions"]
+            }
+
+            self.assertNotIn("anonymous-history-001", transaction_ids)
+
+        finally:
+            anonymous.close()
     def test_list_pending_approvals(self):
         self.client.post(
             "/approvals",

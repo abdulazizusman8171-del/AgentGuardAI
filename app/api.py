@@ -692,7 +692,11 @@ def inspect_agent_transaction(
 
 
 @app.post("/intelligence")
-def security_intelligence(payload: dict[str, Any]):
+def security_intelligence(payload: dict[str, Any], request: Request):
+    # Public inspections remain available. When a valid session is present,
+    # attribute the assessment to that account; anonymous records stay ownerless.
+    owner_user_id = get_optional_authenticated_user(request)
+    owner_user_id = owner_user_id["id"] if owner_user_id else None
 
     try:
         security_report = evaluate_transaction(
@@ -711,7 +715,8 @@ def security_intelligence(payload: dict[str, Any]):
         tracker.record_transaction_assessment(
             payload,
             security_report,
-            execution_status="NOT_EXECUTED"
+            execution_status="NOT_EXECUTED",
+            owner_user_id=owner_user_id
         )
 
         intelligence = generate_security_insights(
@@ -734,10 +739,14 @@ def security_intelligence(payload: dict[str, Any]):
 
 @app.get("/transactions/history")
 def transaction_history(
+    request: Request,
     limit: int = Query(default=50, ge=1, le=200)
 ):
+    # History is private and must never expose ownerless/public assessments.
+    user = get_authenticated_user(request)
     try:
         transactions = tracker.get_assessment_history(
+            owner_user_id=user["id"],
             limit=limit
         )
 
@@ -768,12 +777,19 @@ def list_approvals(request: Request, status: str | None = None, limit: int = Que
 def create_approval(payload: dict[str, Any], request: Request):
     security_report = evaluate_transaction(payload, transaction_tracker=tracker, blocked_recipients=BLOCKED_RECIPIENTS)
     if security_report["decision"] != "REQUIRE_CONFIRMATION":
-        tracker.record_transaction_assessment(payload, security_report, execution_status="NOT_EXECUTED")
+        optional_user = get_optional_authenticated_user(request)
+        tracker.record_transaction_assessment(
+            payload, security_report, execution_status="NOT_EXECUTED",
+            owner_user_id=optional_user["id"] if optional_user else None
+        )
         return {"approval_required": False, "security_report": security_report, "message": "This transaction does not require approval."}
     user = get_authenticated_user(request)
     require_csrf(request)
     approval = approval_manager.create_approval(payload, owner_user_id=user["id"])
-    tracker.record_transaction_assessment(payload, security_report, execution_status="AWAITING_CONFIRMATION")
+    tracker.record_transaction_assessment(
+        payload, security_report, execution_status="AWAITING_CONFIRMATION",
+        owner_user_id=user["id"]
+    )
     return {"approval_required": True, "security_report": security_report, "approval": approval}
 
 
@@ -827,7 +843,7 @@ def process_transaction(payload: dict[str, Any], request: Request):
             raise ValueError("Execution result must be True or False")
 
         is_bnb_transaction = str(transaction.get("network", "")).strip().lower() == "bnb"
-        user = None
+        user = get_optional_authenticated_user(request)
         verified_wallet_authorization = None
 
         # Verify the wallet signature without consuming its one-time nonce.
@@ -864,12 +880,13 @@ def process_transaction(payload: dict[str, Any], request: Request):
         if requires_approval:
             if user is None:
                 user = get_authenticated_user(request)
-                require_csrf(request)
+            require_csrf(request)
             require_personal_approval_key(request, user)
             if not approval_id:
                 tracker.record_transaction_assessment(
                     transaction, security_report,
-                    execution_status="APPROVAL_REQUIRED"
+                    execution_status="APPROVAL_REQUIRED",
+                    owner_user_id=user["id"] if user else None
                 )
                 raise HTTPException(
                     status_code=403,
@@ -916,7 +933,8 @@ def process_transaction(payload: dict[str, Any], request: Request):
                     raise HTTPException(status_code=401, detail=reason)
                 tracker.record_transaction_assessment(
                     transaction, security_report,
-                    execution_status="APPROVAL_REJECTED"
+                    execution_status="APPROVAL_REJECTED",
+                    owner_user_id=user["id"] if user else None
                 )
                 return {
                     "security_report": security_report,
@@ -936,7 +954,8 @@ def process_transaction(payload: dict[str, Any], request: Request):
             if not approval_result["consumed"]:
                 tracker.record_transaction_assessment(
                     transaction, security_report,
-                    execution_status="APPROVAL_REJECTED"
+                    execution_status="APPROVAL_REJECTED",
+                    owner_user_id=user["id"] if user else None
                 )
                 return {
                     "security_report": security_report,
@@ -957,7 +976,8 @@ def process_transaction(payload: dict[str, Any], request: Request):
         tracker.record_transaction_assessment(
             transaction,
             security_report,
-            execution_status=execution_result["status"]
+            execution_status=execution_result["status"],
+            owner_user_id=user["id"] if user else None
         )
 
         return {
@@ -1030,6 +1050,16 @@ def get_authenticated_user(request: Request):
     # Keep the active session identity attached to the authenticated principal.
     user["_session_id"] = session["id"]
     return user
+
+
+def get_optional_authenticated_user(request: Request):
+    """Return the verified session user, or None for anonymous/expired sessions."""
+    try:
+        return get_authenticated_user(request)
+    except HTTPException as error:
+        if error.status_code == 401:
+            return None
+        raise
 
 
 def require_organization_access(

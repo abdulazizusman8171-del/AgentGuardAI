@@ -213,12 +213,20 @@ const historyList = document.getElementById("historyList");
 const refreshHistoryButton = document.getElementById("refreshHistory");
 
 async function loadTransactionHistory() {
-    historyList.textContent = "Loading transaction history...";
+    if (!historyList) return;
+    historyList.textContent = "Loading your private transaction history...";
 
     try {
-        const response = await fetch("/transactions/history?limit=50");
+        const response = await fetch("/transactions/history?limit=50", {
+            credentials: "same-origin",
+            headers: { "Accept": "application/json" }
+        });
         const data = await response.json();
 
+        if (response.status === 401) {
+            historyList.textContent = "Log in to view your private transaction history. Public/anonymous assessments are not shown here.";
+            return;
+        }
         if (!response.ok) {
             throw new Error(data.detail || "Could not load transaction history.");
         }
@@ -568,7 +576,10 @@ if (aaeAuthorizeButton) {
             aaeSetStatus("Wallet signature verified. AgentGuardAI simulation result: " + status + ". No blockchain transaction was broadcast.", status === "EXECUTED" ? "success" : "warning");
             const executionNode = document.getElementById("execution-status");
             if (executionNode) executionNode.textContent = "SIMULATED ONLY: " + status;
-            if (typeof loadTransactionHistory === "function") await loadTransactionHistory();
+            if (typeof loadTransactionHistory === "function") {
+                // History is private; the endpoint returns 401 until the user logs in.
+                await loadTransactionHistory();
+            }
         } catch (error) {
             aaeSetStatus(error.message || "Wallet authorization failed.", "error");
         } finally {
@@ -647,13 +658,13 @@ async function unlockApprovalCenter() {
 // DASHBOARD EVENT LISTENERS
 // ==========================================
 
-refreshHistoryButton.addEventListener("click", loadTransactionHistory);
+if (refreshHistoryButton) refreshHistoryButton.addEventListener("click", loadTransactionHistory);
 
-refreshApprovalsButton.addEventListener("click", loadApprovals);
+if (refreshApprovalsButton) refreshApprovalsButton.addEventListener("click", loadApprovals);
 
-approvalStatus.addEventListener("change", loadApprovals);
+if (approvalStatus) approvalStatus.addEventListener("change", loadApprovals);
 
-unlockApprovalsButton.addEventListener("click", unlockApprovalCenter);
+if (unlockApprovalsButton) unlockApprovalsButton.addEventListener("click", unlockApprovalCenter);
 
 approvalApiKeyInput.addEventListener("keydown", function (event) {
     if (event.key === "Enter") {
@@ -4227,7 +4238,3 @@ loadDeveloperAnalytics();
 
 
 // AGENTGUARD V8.3.4 RELIABLE ACCOUNT WIZARD
-
-
-
-
