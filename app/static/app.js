@@ -2645,7 +2645,7 @@ setInterval(() => {
                 const data = await authPost(
                     "/auth/password-reset/complete",
                     {
-                        token: token.value,
+                        token: token.value.trim(),
                         password: password.value
                     }
                 );
@@ -4238,3 +4238,4 @@ loadDeveloperAnalytics();
 
 
 // AGENTGUARD V8.3.4 RELIABLE ACCOUNT WIZARD
+
