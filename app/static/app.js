@@ -5326,3 +5326,91 @@ loadDeveloperAnalytics();
     refreshAuthState();
 })();
 
+
+
+// AGENTGUARDAI_V15_2_WALLET_PENDING_VISIBILITY
+// Account login hides account entry only. Wallet connect remains until an EVM account is connected.
+(() => {
+    const accountLink = document.getElementById("agV15AccountLink");
+    const walletButton = document.getElementById("agV15WalletConnect");
+    const walletIndicator = document.getElementById("agV15WalletIndicator");
+    const logoutButton = document.getElementById("agV15HeaderLogout");
+    const existingWalletButton = document.getElementById("ag-connect-wallet");
+    const walletAccount = document.getElementById("ag-wallet-account");
+    if (!accountLink || !walletButton || !logoutButton) return;
+
+    let authenticated = false;
+    let walletConnected = false;
+
+    const detectWallet = () => {
+        const label = walletAccount ? walletAccount.textContent.trim() : "";
+        const hasAddress = /0x[a-fA-F0-9]{6,}/.test(label);
+        const providerHasAccount = Boolean(
+            window.ethereum &&
+            Array.isArray(window.ethereum.selectedAddress ? [window.ethereum.selectedAddress] : []) &&
+            /^0x[a-fA-F0-9]{6,}$/i.test(window.ethereum.selectedAddress || "")
+        );
+        walletConnected = hasAddress || providerHasAccount;
+        if (walletIndicator) {
+            walletIndicator.hidden = false;
+            if (!walletConnected) walletIndicator.textContent = "Wallet not connected";
+        }
+        walletButton.hidden = walletConnected;
+        if (!walletConnected) walletButton.textContent = "Connect Wallet";
+        else walletButton.textContent = "Wallet Connected";
+    };
+
+    const applyHeaderState = () => {
+        accountLink.hidden = authenticated;
+        logoutButton.hidden = !authenticated;
+        detectWallet();
+    };
+
+    const refreshAccountState = async () => {
+        try {
+            const response = await fetch("/auth/me", {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            authenticated = response.ok;
+        } catch (_) {
+            authenticated = false;
+        }
+        applyHeaderState();
+    };
+
+    if (walletButton && existingWalletButton) {
+        walletButton.addEventListener("click", () => {
+            // Keep the header action visible until the existing connection flow reports an account.
+            window.setTimeout(detectWallet, 300);
+            window.setTimeout(detectWallet, 1000);
+            window.setTimeout(detectWallet, 2200);
+        });
+        existingWalletButton.addEventListener("click", () => {
+            window.setTimeout(detectWallet, 300);
+            window.setTimeout(detectWallet, 1000);
+            window.setTimeout(detectWallet, 2200);
+        });
+    }
+
+    if (walletAccount && typeof MutationObserver !== "undefined") {
+        new MutationObserver(detectWallet).observe(walletAccount, {
+            childList: true, subtree: true, characterData: true
+        });
+    }
+    if (window.ethereum && typeof window.ethereum.on === "function") {
+        window.ethereum.on("accountsChanged", () => window.setTimeout(detectWallet, 150));
+        window.ethereum.on("chainChanged", () => window.setTimeout(detectWallet, 250));
+    }
+
+    window.addEventListener("pageshow", refreshAccountState);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshAccountState();
+    });
+    refreshAccountState();
+    // Reconcile with the earlier V15.1 handler, which hid Connect Wallet on login.
+    window.setInterval(applyHeaderState, 1200);
+})();
+

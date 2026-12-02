@@ -8340,3 +8340,14 @@ body.ag-sidebar-collapsed .main-content > header.topbar {
     justify-content: flex-end;
 }
 
+
+
+/* AGENTGUARDAI_V15_2_WALLET_PENDING_VISIBILITY */
+.ag-v15-wallet-button[hidden] {
+    display: none !important;
+}
+.ag-v15-access-actions:not(.ag-v15-authenticated) .ag-v15-wallet-button,
+.ag-v15-access-actions.ag-v15-authenticated .ag-v15-wallet-button:not([hidden]) {
+    display: inline-flex;
+}
+
