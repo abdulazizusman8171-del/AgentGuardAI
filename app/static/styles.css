@@ -8526,3 +8526,533 @@ body.ag-sidebar-collapsed .main-content > header.topbar {
     }
 }
 
+
+
+/* AGENTGUARDAI_V15_5_SINGLE_ROW_HEADER
+   Keep system status and account/wallet actions horizontally aligned.
+   Brand remains grouped on the left. */
+@media (min-width: 901px) {
+    .main-content > header.topbar {
+        display: grid !important;
+        grid-template-columns: minmax(330px, 1fr) auto auto;
+        align-items: center !important;
+        justify-content: stretch !important;
+        column-gap: clamp(16px, 2vw, 30px);
+        min-height: 170px;
+        padding: 22px clamp(24px, 3vw, 46px) !important;
+        box-sizing: border-box;
+    }
+
+    .main-content > header.topbar > div:first-child {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+        max-width: 660px;
+        align-self: center;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: contents !important;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: center;
+        justify-self: center;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        min-width: 190px;
+        min-height: 56px;
+        margin: 0 !important;
+        padding: 11px 18px;
+        white-space: nowrap;
+        box-sizing: border-box;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        grid-column: 3;
+        grid-row: 1;
+        align-self: center;
+        justify-self: end;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        flex-wrap: nowrap !important;
+        gap: 10px;
+        min-width: 0;
+        max-width: 520px;
+    }
+
+    .main-content > header.topbar .ag-v15-header-button {
+        flex: 0 0 auto;
+        min-height: 42px;
+        padding: 10px 15px;
+        white-space: nowrap;
+    }
+
+    .main-content > header.topbar .ag-v15-wallet-indicator {
+        flex: 0 1 auto;
+        max-width: 145px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: center;
+    }
+}
+
+/* Medium screens: status and wallet/account actions share one horizontal row. */
+@media (min-width: 651px) and (max-width: 1100px) {
+    .main-content > header.topbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 14px !important;
+        min-height: 0;
+        padding: 18px 22px !important;
+    }
+
+    .main-content > header.topbar > div:first-child {
+        width: 100%;
+        max-width: none;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: nowrap !important;
+        gap: 14px;
+        width: 100%;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        display: inline-flex !important;
+        flex: 0 0 auto;
+        min-width: 170px;
+        min-height: 44px;
+        margin: 0 !important;
+        padding: 8px 14px;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        flex-wrap: nowrap !important;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .main-content > header.topbar .ag-v15-header-button {
+        min-height: 39px;
+        padding: 8px 11px;
+        font-size: 11px;
+    }
+
+    .main-content > header.topbar .ag-v15-wallet-indicator {
+        max-width: 125px;
+    }
+}
+
+/* Small screens intentionally stack to prevent clipped controls. */
+@media (max-width: 650px) {
+    .main-content > header.topbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 11px !important;
+        min-height: 0;
+        padding: 14px !important;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 9px !important;
+        width: 100%;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        display: flex !important;
+        width: 100%;
+        min-height: 40px;
+        margin: 0 !important;
+        box-sizing: border-box;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-wrap: wrap !important;
+        gap: 8px;
+        width: 100%;
+    }
+}
+
+
+
+/* AGENTGUARDAI_V15_6_WALLET_STATUS_BELOW_BUTTON
+   Put the wallet connection status directly beneath its button.
+   Keep Log in/Log out aligned alongside the wallet control. */
+@media (min-width: 651px) {
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: grid !important;
+        grid-template-columns: max-content max-content;
+        grid-template-rows: auto auto;
+        align-items: center !important;
+        justify-content: end !important;
+        justify-items: center;
+        column-gap: 12px;
+        row-gap: 3px;
+    }
+
+    .main-content > header.topbar #agV15WalletConnect {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: center;
+    }
+
+    .main-content > header.topbar #agV15WalletIndicator {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: center;
+        max-width: 190px;
+        width: max-content;
+        text-align: center;
+        line-height: 1.25;
+        margin: 0;
+    }
+
+    .main-content > header.topbar #agV15HeaderLogout {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+        justify-self: center;
+    }
+
+    .main-content > header.topbar #agV15AccountLink {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+        justify-self: center;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions.ag-v15-authenticated {
+        justify-content: end !important;
+    }
+}
+
+/* Keep compact, readable stacking on phones. */
+@media (max-width: 650px) {
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-wrap: wrap !important;
+        gap: 7px 10px;
+    }
+
+    .main-content > header.topbar #agV15WalletIndicator {
+        flex-basis: 100%;
+        max-width: 100%;
+        width: auto;
+        text-align: center;
+        order: 2;
+    }
+
+    .main-content > header.topbar #agV15WalletConnect {
+        order: 1;
+    }
+
+    .main-content > header.topbar #agV15HeaderLogout,
+    .main-content > header.topbar #agV15AccountLink {
+        order: 3;
+    }
+}
+
+
+
+/* AGENTGUARDAI_V15_8_STACKED_HEADER_CONTROLS
+   Brand left. On the right: System Online on top;
+   Connect Wallet and Log out underneath; wallet status under its button. */
+@media (min-width: 901px) {
+    .main-content > header.topbar {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) minmax(330px, 470px);
+        align-items: center !important;
+        column-gap: clamp(24px, 3vw, 48px);
+        min-height: 184px;
+        padding: 22px clamp(26px, 3vw, 46px) !important;
+        box-sizing: border-box;
+    }
+
+    .main-content > header.topbar > div:first-child {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+        max-width: 680px;
+        align-self: center;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        grid-column: 2;
+        grid-row: 1;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 14px !important;
+        width: 100%;
+        min-width: 0;
+        position: static !important;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        order: 1;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: min(100%, 290px);
+        min-height: 48px;
+        margin: 0 !important;
+        padding: 9px 18px;
+        box-sizing: border-box;
+        white-space: nowrap;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        order: 2;
+        display: grid !important;
+        grid-template-columns: minmax(150px, max-content) minmax(110px, max-content);
+        grid-template-rows: auto auto;
+        align-items: center !important;
+        justify-content: center !important;
+        justify-items: center;
+        column-gap: 18px;
+        row-gap: 4px;
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+    }
+
+    .main-content > header.topbar #agV15WalletConnect,
+    .main-content > header.topbar #agV15AccountLink {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: center;
+    }
+
+    .main-content > header.topbar #agV15WalletIndicator {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: center;
+        display: block;
+        width: max-content;
+        max-width: 200px;
+        margin: 0;
+        text-align: center;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+
+    .main-content > header.topbar #agV15HeaderLogout {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: center;
+        justify-self: center;
+    }
+
+    .main-content > header.topbar .ag-v15-header-button {
+        min-height: 42px;
+        padding: 10px 16px;
+        white-space: nowrap;
+    }
+}
+
+/* Tablet: same hierarchy, with controls grouped below the brand. */
+@media (min-width: 651px) and (max-width: 900px) {
+    .main-content > header.topbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 14px !important;
+        min-height: 0;
+        padding: 20px 22px !important;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        gap: 10px !important;
+        width: 100%;
+        position: static !important;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        display: inline-flex !important;
+        min-width: 190px;
+        min-height: 42px;
+        margin: 0 !important;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: grid !important;
+        grid-template-columns: max-content max-content;
+        grid-template-rows: auto auto;
+        align-items: center !important;
+        justify-content: center !important;
+        justify-items: center;
+        gap: 4px 14px;
+        width: 100%;
+    }
+}
+
+/* Mobile: stack all header controls to avoid clipping. */
+@media (max-width: 650px) {
+    .main-content > header.topbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 11px !important;
+        min-height: 0;
+        padding: 14px !important;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 9px !important;
+        width: 100%;
+        position: static !important;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        display: flex !important;
+        width: 100%;
+        min-height: 40px;
+        margin: 0 !important;
+        box-sizing: border-box;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-wrap: wrap !important;
+        gap: 8px 10px;
+        width: 100%;
+    }
+
+    .main-content > header.topbar #agV15WalletIndicator {
+        flex-basis: 100%;
+        order: 2;
+        text-align: center;
+    }
+}
+
+
+
+/* AGENTGUARDAI_V15_9_SYSTEM_ONLINE_RIGHT_EDGE
+   Keep System Online alone at the far right edge of the header.
+   Keep account/wallet controls grouped below it. */
+@media (min-width: 901px) {
+    .main-content > header.topbar {
+        grid-template-columns: minmax(0, 1fr) minmax(330px, 470px) !important;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        justify-self: end !important;
+        align-items: flex-end !important;
+        width: 100%;
+        max-width: 470px;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        align-self: flex-end !important;
+        justify-self: end !important;
+        margin-right: 0 !important;
+        width: min(100%, 290px);
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        justify-content: end !important;
+        justify-items: center;
+        width: 100%;
+    }
+}
+
+/* Keep the right edge alignment on tablet widths too. */
+@media (min-width: 651px) and (max-width: 900px) {
+    .main-content > header.topbar .ag-v15-header-actions {
+        align-items: flex-end !important;
+        width: 100%;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        align-self: flex-end !important;
+    }
+}
+
+/* On narrow phones, full-width status is clearer than edge alignment. */
+@media (max-width: 650px) {
+    .main-content > header.topbar .ag-v15-header-actions {
+        align-items: stretch !important;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        align-self: stretch !important;
+        width: 100%;
+    }
+}
+
+
+
+/* AGENTGUARDAI_V16_AUTH_STATUS_BADGE */
+.ag-v15-account-status[hidden] {
+    display: none !important;
+}
+.ag-v15-account-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 15px;
+    border: 1px solid rgba(75, 213, 165, .34);
+    border-radius: 11px;
+    background: rgba(18, 112, 82, .17);
+    color: #83e7bd;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+.ag-v15-account-status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: #35d69a;
+    box-shadow: 0 0 10px rgba(53, 214, 154, .55);
+}
+@media (max-width: 650px) {
+    .ag-v15-account-status {
+        min-height: 38px;
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+}
+

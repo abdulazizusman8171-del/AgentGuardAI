@@ -5471,3 +5471,85 @@ loadDeveloperAnalytics();
     checkSession();
 })();
 
+
+
+// AGENTGUARDAI_V16_AUTH_STATUS_BADGE
+// Show a server-confirmed account status after login instead of the login/signup action.
+// Wallet connection visibility remains independent from account authentication.
+(() => {
+    const actions = document.querySelector(".ag-v15-access-actions");
+    const accountLink = document.getElementById("agV15AccountLink");
+    const walletButton = document.getElementById("agV15WalletConnect");
+    const walletIndicator = document.getElementById("agV15WalletIndicator");
+    const headerLogout = document.getElementById("agV15HeaderLogout");
+    if (!actions || !accountLink || !walletButton || !headerLogout) return;
+
+    let accountStatus = document.getElementById("agV15AccountStatus");
+    if (!accountStatus) {
+        accountStatus = document.createElement("span");
+        accountStatus.id = "agV15AccountStatus";
+        accountStatus.className = "ag-v15-account-status";
+        accountStatus.setAttribute("role", "status");
+        accountStatus.setAttribute("aria-live", "polite");
+        accountStatus.textContent = "Account Active";
+        actions.insertBefore(accountStatus, accountLink);
+    }
+
+    let checking = false;
+    let lastAuthenticated = null;
+
+    const render = (authenticated) => {
+        accountLink.hidden = authenticated;
+        accountStatus.hidden = !authenticated;
+        headerLogout.hidden = !authenticated;
+
+        // Do not couple wallet availability to account login.
+        // Wallet button visibility remains under the existing wallet-state logic.
+        if (walletIndicator) walletIndicator.hidden = false;
+
+        actions.classList.toggle("ag-v15-authenticated", authenticated);
+        actions.classList.toggle("ag-v15-account-active", authenticated);
+        lastAuthenticated = authenticated;
+    };
+
+    const refreshSession = async () => {
+        if (checking) return;
+        checking = true;
+        try {
+            const response = await fetch("/auth/me", {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            // The backend session endpoint is authoritative. Registration alone
+            // does not mark an account active until a valid session exists.
+            render(response.ok);
+        } catch (_) {
+            // Fail closed for the status badge, but restore sign-in access.
+            render(false);
+        } finally {
+            checking = false;
+        }
+    };
+
+    const scheduleRefresh = (delay) => window.setTimeout(refreshSession, delay);
+
+    const loginButton = document.getElementById("loginAccount");
+    const registerButton = document.getElementById("registerAccount");
+    const formLogout = document.getElementById("logoutAccount");
+
+    if (loginButton) loginButton.addEventListener("click", () => scheduleRefresh(700));
+    if (registerButton) registerButton.addEventListener("click", () => scheduleRefresh(700));
+    if (formLogout) formLogout.addEventListener("click", () => scheduleRefresh(700));
+    headerLogout.addEventListener("click", () => scheduleRefresh(800));
+
+    window.addEventListener("pageshow", refreshSession);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshSession();
+    });
+
+    // If another existing auth script updates header state, reconcile after it.
+    refreshSession();
+})();
+
