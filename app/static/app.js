@@ -4652,24 +4652,125 @@ loadDeveloperAnalytics();
     nearFoot.append(shard, refreshed);
     near.append(nearTop, nearMetrics, nearFoot);
 
-    const bnb = make("article", "ag-v11-network-card ag-v11-bnb");
+    const bnb = make("article", "ag-v11-network-card ag-v11-bnb ag-v7-command");
     const bnbTop = make("div", "ag-v11-network-card-top");
     const bnbName = make("div", "ag-v11-network-name");
     bnbName.append(make("span", "ag-v11-network-symbol ag-v11-bnb-symbol", "B"));
+
     const bnbTitle = make("div", "");
-    bnbTitle.append(make("strong", "", "BNB Smart Chain"), make("small", "", "TESTNET · V7 CONTRACT INTEGRATION"));
+    bnbTitle.append(
+        make("strong", "", "BNB Smart Chain"),
+        make("small", "", "TESTNET · V7 VAULT COMMAND CENTER")
+    );
+
     bnbName.append(bnbTitle);
-    bnbTop.append(bnbName, make("span", "ag-v11-state is-limited", "TESTNET"));
-    const bnbBody = make("div", "ag-v11-bnb-body");
+
+    const bnbState = make("span", "ag-v11-state is-checking", "CONNECTING");
+    bnbState.id = "agV7Connection";
+    bnbTop.append(bnbName, bnbState);
+
+    const bnbBody = make("div", "ag-v7-body");
+
+    const vaultHeading = make("div", "ag-v7-vault-heading");
+    vaultHeading.append(
+        make("strong", "", "Personal Security Vault"),
+        make("span", "ag-v7-network-label", "CHAIN ID 97")
+    );
+
+    const balance = make("div", "ag-v7-balance");
+    balance.append(
+        make("small", "", "VAULT BALANCE"),
+        make("strong", "", "Loading...")
+    );
+    balance.querySelector("strong").id = "agV7Balance";
+
+    const bnbMetrics = make("div", "ag-v7-metrics");
+
+    const metricDefinitions = [
+        ["TRANSACTIONS", "agV7Transactions", "—"],
+        ["TRANSACTION LIMIT", "agV7TxLimit", "—"],
+        ["DAILY LIMIT", "agV7DailyLimit", "—"],
+        ["DAILY SPENT", "agV7DailySpent", "—"]
+    ];
+
+    metricDefinitions.forEach(([label, id, value]) => {
+        const item = make("div", "ag-v7-metric");
+        item.append(make("small", "", label), make("strong", "", value));
+        item.querySelector("strong").id = id;
+        bnbMetrics.append(item);
+    });
+
+    const allowance = make("div", "ag-v7-allowance");
+    const allowanceHeading = make("div", "ag-v7-allowance-heading");
+    allowanceHeading.append(
+        make("span", "", "Daily allowance used"),
+        make("strong", "", "—")
+    );
+    allowanceHeading.querySelector("strong").id = "agV7AllowanceText";
+
+    const progressTrack = make("div", "ag-v7-progress-track");
+    const progressBar = make("div", "ag-v7-progress-bar");
+    progressBar.id = "agV7ProgressBar";
+    progressTrack.append(progressBar);
+    allowance.append(allowanceHeading, progressTrack);
+
+    const protection = make("div", "ag-v7-protection");
+
+    const pauseStatus = make("span", "", "Emergency pause: checking");
+    pauseStatus.id = "agV7Pause";
+
+    const recoveryStatus = make("span", "", "Recovery: checking");
+    recoveryStatus.id = "agV7Recovery";
+
+    protection.append(pauseStatus, recoveryStatus);
+
+    const addresses = make("div", "ag-v7-addresses");
+    const owner = make("p", "", "Owner: loading...");
+    owner.id = "agV7Owner";
+
+    const vaultAddress = make("p", "", "Vault: loading...");
+    vaultAddress.id = "agV7VaultAddress";
+
+    addresses.append(owner, vaultAddress);
+
+    const explorerLinks = make("div", "ag-v7-explorer-links");
+
+    const factoryLink = make("a", "", "View Factory on BscScan");
+    factoryLink.href = "https://testnet.bscscan.com/address/0xE570FC4c90224DEd39360539d1b334bAffC9448C";
+    factoryLink.target = "_blank";
+    factoryLink.rel = "noopener noreferrer";
+
+    const vaultLink = make("a", "", "View Vault on BscScan");
+    vaultLink.id = "agV7Explorer";
+    vaultLink.target = "_blank";
+    vaultLink.rel = "noopener noreferrer";
+
+    explorerLinks.append(factoryLink, vaultLink);
+
+    const disclaimer = make(
+        "p",
+        "ag-v7-disclaimer",
+        "Experimental BNB Testnet integration. Read-only monitoring; no transaction signing or execution."
+    );
+
     bnbBody.append(
-        make("strong", "", "V7 factory and personal vault"),
-        make("p", "", "Testnet integration is experimental. This status does not represent continuous network-wide monitoring or production readiness.")
+        vaultHeading,
+        balance,
+        bnbMetrics,
+        allowance,
+        protection,
+        addresses,
+        explorerLinks,
+        disclaimer
     );
+
     const bnbFoot = make("div", "ag-v11-network-foot");
-    bnbFoot.append(
-        make("span", "", "Execution: simulated / controlled workflow"),
-        make("span", "", "Independent audit: not completed")
-    );
+    const bnbUpdated = make("span", "", "Last update: —");
+    bnbUpdated.id = "agV7Updated";
+
+    const bnbAudit = make("span", "", "Independent audit: not completed");
+    bnbFoot.append(bnbUpdated, bnbAudit);
+
     bnb.append(bnbTop, bnbBody, bnbFoot);
 
     grid.append(near, bnb);
@@ -4743,6 +4844,150 @@ loadDeveloperAnalytics();
         }
     }
 
+    let bnbRequestRunning = false;
+
+    const bnbOwnerAddress = "0x5c29eF39a552AD27a841925302072503386539E8";
+
+    async function refreshBnb() {
+        if (bnbRequestRunning || document.hidden) return;
+
+        bnbRequestRunning = true;
+        const state = document.getElementById("agV7Connection");
+
+        try {
+            state.textContent = "CONNECTING";
+            state.className = "ag-v11-state is-checking";
+
+            const factoryResponse = await fetch(
+                `/bnb/factory?wallet=${encodeURIComponent(bnbOwnerAddress)}`,
+                { cache: "no-store", headers: { "Accept": "application/json" } }
+            );
+
+            if (!factoryResponse.ok) {
+                throw new Error(`Factory API returned HTTP ${factoryResponse.status}`);
+            }
+
+            const factory = await factoryResponse.json();
+
+            if (factory.chain_id !== 97 || !factory.contract_deployed) {
+                throw new Error("BNB Testnet factory verification failed.");
+            }
+
+            if (!factory.has_vault || !factory.vault_address) {
+                throw new Error("No personal vault found for the configured wallet.");
+            }
+
+            const vaultAddress = factory.vault_address;
+
+            const [vaultResponse, securityResponse] = await Promise.all([
+                fetch(`/bnb/vault/${encodeURIComponent(vaultAddress)}`, {
+                    cache: "no-store",
+                    headers: { "Accept": "application/json" }
+                }),
+                fetch(`/bnb/vault/${encodeURIComponent(vaultAddress)}/security`, {
+                    cache: "no-store",
+                    headers: { "Accept": "application/json" }
+                })
+            ]);
+
+            if (!vaultResponse.ok || !securityResponse.ok) {
+                throw new Error("Unable to retrieve complete vault information.");
+            }
+
+            const [vault, security] = await Promise.all([
+                vaultResponse.json(),
+                securityResponse.json()
+            ]);
+
+            if (vault.chain_id !== 97 ||
+                vault.vault_address.toLowerCase() !== vaultAddress.toLowerCase() ||
+                security.vault_address.toLowerCase() !== vaultAddress.toLowerCase() ||
+                vault.owner.toLowerCase() !== bnbOwnerAddress.toLowerCase()) {
+                throw new Error("Vault response verification failed.");
+            }
+
+            const balance = Number(vault.balance_bnb);
+            const dailyLimit = Number(security.daily_limit_bnb);
+            const dailySpent = Number(security.daily_spent_bnb);
+            const txLimit = Number(security.max_transaction_bnb);
+
+            if (![balance, dailyLimit, dailySpent, txLimit].every(Number.isFinite)) {
+                throw new Error("Invalid numerical data returned by the vault API.");
+            }
+
+            const remaining = Math.max(0, dailyLimit - dailySpent);
+            const percentage = dailyLimit > 0
+                ? Math.min(100, (dailySpent / dailyLimit) * 100)
+                : 0;
+
+            document.getElementById("agV7Balance").textContent =
+                `${balance.toFixed(6)} BNB`;
+
+            document.getElementById("agV7Transactions").textContent =
+                Number(vault.transaction_count).toLocaleString();
+
+            document.getElementById("agV7TxLimit").textContent =
+                `${txLimit} BNB`;
+
+            document.getElementById("agV7DailyLimit").textContent =
+                `${dailyLimit} BNB`;
+
+            document.getElementById("agV7DailySpent").textContent =
+                `${dailySpent} BNB`;
+
+            document.getElementById("agV7AllowanceText").textContent =
+                `${dailySpent} / ${dailyLimit} BNB · ${percentage.toFixed(1)}%`;
+
+            document.getElementById("agV7ProgressBar").style.width =
+                `${percentage}%`;
+
+            const pause = document.getElementById("agV7Pause");
+            pause.textContent = vault.paused
+                ? "Emergency pause: ACTIVE"
+                : "Emergency pause: INACTIVE";
+            pause.className = vault.paused ? "is-blocked" : "is-protected";
+
+            const recovery = document.getElementById("agV7Recovery");
+            const zeroAddress = "0x0000000000000000000000000000000000000000";
+            const recoveryPending =
+                security.pending_recovery_recipient.toLowerCase() !== zeroAddress;
+
+            recovery.textContent = recoveryPending
+                ? `Recovery: PENDING · ${security.pending_recovery_recipient}`
+                : "Recovery: No pending request";
+
+            recovery.className = recoveryPending ? "is-blocked" : "is-protected";
+
+            document.getElementById("agV7Owner").textContent =
+                `Owner: ${vault.owner}`;
+
+            document.getElementById("agV7VaultAddress").textContent =
+                `Vault: ${vaultAddress}`;
+
+            const explorer = document.getElementById("agV7Explorer");
+            explorer.href =
+                `https://testnet.bscscan.com/address/${encodeURIComponent(vaultAddress)}`;
+
+            state.textContent = "LIVE · VERIFIED";
+            state.className = "ag-v11-state is-live";
+
+            document.getElementById("agV7Updated").textContent =
+                `Updated: ${new Date().toLocaleTimeString()}`;
+
+        } catch (error) {
+            console.warn("AgentGuardAI V7 dashboard:", error);
+
+            state.textContent = "UNAVAILABLE";
+            state.className = "ag-v11-state is-limited";
+        } finally {
+            bnbRequestRunning = false;
+        }
+    }
+
+    refreshBnb();
+    window.setInterval(() => {
+        if (!document.hidden) refreshBnb();
+    }, 60000);
     refresh.addEventListener("click", refreshNear);
     refreshNear();
     window.setInterval(() => {
