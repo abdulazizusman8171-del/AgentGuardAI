@@ -5553,3 +5553,50 @@ loadDeveloperAnalytics();
     refreshSession();
 })();
 
+
+
+// AGENTGUARDAI_V16_3_REMOVE_SYSTEM_ONLINE
+// Hide only the decorative "System Online" badge; do not alter account or wallet controls.
+(() => {
+    const hideSystemOnline = () => {
+        const knownSelectors = [
+            "#systemStatus",
+            "#system-status",
+            ".system-status",
+            ".system-online",
+            ".system-online-status",
+            "[data-system-status]"
+        ];
+
+        knownSelectors.forEach((selector) => {
+            document.querySelectorAll(selector).forEach((element) => {
+                element.hidden = true;
+                element.setAttribute("aria-hidden", "true");
+                element.style.setProperty("display", "none", "important");
+            });
+        });
+
+        // Fallback for markup where the status element has no stable ID/class.
+        // Match only an element whose complete visible text is exactly "System Online".
+        document.querySelectorAll("header *, .topbar *").forEach((element) => {
+            if (element.children.length === 0 &&
+                (element.textContent || "").trim().replace(/\s+/g, " ") === "System Online") {
+                element.hidden = true;
+                element.setAttribute("aria-hidden", "true");
+                element.style.setProperty("display", "none", "important");
+            }
+        });
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", hideSystemOnline, { once: true });
+    } else {
+        hideSystemOnline();
+    }
+
+    // Some existing header scripts render asynchronously; re-apply only to the badge.
+    const observer = new MutationObserver(hideSystemOnline);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    window.setTimeout(() => observer.disconnect(), 15000);
+})();
+
