@@ -5228,3 +5228,101 @@ loadDeveloperAnalytics();
     window.setInterval(() => { if (!document.hidden) refresh(); }, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 })();
+
+
+// AGENTGUARDAI_V15_HEADER_ACCESS
+// Header shortcuts reuse existing account and wallet flows; no duplicate auth logic.
+(() => {
+    const accountLink = document.getElementById("agV15AccountLink");
+    const walletButton = document.getElementById("agV15WalletConnect");
+    const walletIndicator = document.getElementById("agV15WalletIndicator");
+    const existingWalletButton = document.getElementById("ag-connect-wallet");
+    const walletAccount = document.getElementById("ag-wallet-account");
+
+    if (walletButton && existingWalletButton) {
+        walletButton.addEventListener("click", () => {
+            existingWalletButton.click();
+        });
+    }
+
+    const syncWalletLabel = () => {
+        if (!walletIndicator) return;
+        const text = walletAccount ? walletAccount.textContent.trim() : "";
+        const connected = text && !/no wallet connected/i.test(text);
+        walletIndicator.textContent = connected ? text : "Wallet not connected";
+        if (walletButton) walletButton.textContent = connected ? "Wallet Connected" : "Connect Wallet";
+        if (walletButton) walletButton.setAttribute("aria-label", connected ? "Wallet connected. Open wallet authorization section" : "Connect EVM wallet");
+    };
+
+    if (walletButton && existingWalletButton) {
+        existingWalletButton.addEventListener("click", () => window.setTimeout(syncWalletLabel, 250));
+    }
+    if (walletAccount && typeof MutationObserver !== "undefined") {
+        new MutationObserver(syncWalletLabel).observe(walletAccount, { childList: true, subtree: true, characterData: true });
+    }
+    if (window.ethereum && typeof window.ethereum.on === "function") {
+        window.ethereum.on("accountsChanged", () => window.setTimeout(syncWalletLabel, 100));
+        window.ethereum.on("chainChanged", () => window.setTimeout(syncWalletLabel, 100));
+    }
+    syncWalletLabel();
+})();
+
+
+
+// AGENTGUARDAI_V15_1_AUTHENTICATED_HEADER
+// Server-verified account state controls header actions. Wallet status remains visible.
+(() => {
+    const accessActions = document.querySelector(".ag-v15-access-actions");
+    const accountLink = document.getElementById("agV15AccountLink");
+    const walletButton = document.getElementById("agV15WalletConnect");
+    const walletIndicator = document.getElementById("agV15WalletIndicator");
+    const existingLogout = document.getElementById("logoutAccount");
+    if (!accessActions || !accountLink || !walletButton || !existingLogout) return;
+
+    let headerLogout = document.getElementById("agV15HeaderLogout");
+    if (!headerLogout) {
+        headerLogout = document.createElement("button");
+        headerLogout.type = "button";
+        headerLogout.id = "agV15HeaderLogout";
+        headerLogout.className = "ag-v15-header-button ag-v15-logout-button";
+        headerLogout.textContent = "Log out";
+        headerLogout.hidden = true;
+        headerLogout.addEventListener("click", () => existingLogout.click());
+        accessActions.appendChild(headerLogout);
+    }
+
+    const setAuthenticated = (authenticated) => {
+        accountLink.hidden = authenticated;
+        walletButton.hidden = authenticated;
+        headerLogout.hidden = !authenticated;
+        accessActions.classList.toggle("ag-v15-authenticated", authenticated);
+        if (walletIndicator) walletIndicator.hidden = false;
+    };
+
+    const refreshAuthState = async () => {
+        try {
+            const response = await fetch("/auth/me", {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            setAuthenticated(response.ok);
+        } catch (_) {
+            // If session state cannot be verified, retain signed-out controls.
+            setAuthenticated(false);
+        }
+    };
+
+    // Existing authentication handlers run first; refresh after they complete.
+    const loginButton = document.getElementById("loginAccount");
+    if (loginButton) loginButton.addEventListener("click", () => window.setTimeout(refreshAuthState, 500));
+    existingLogout.addEventListener("click", () => window.setTimeout(refreshAuthState, 500));
+
+    window.addEventListener("pageshow", refreshAuthState);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshAuthState();
+    });
+    refreshAuthState();
+})();
+

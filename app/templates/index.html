@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -31,7 +31,7 @@
         </a>
     </div>
 
-    <details class="nav-group" open>
+    <details class="nav-group">
         <summary class="nav-group-label">PROTECTION</summary>
         <a href="#transaction" class="nav-primary-link">
             <span class="nav-icon">⬡</span>
@@ -47,7 +47,7 @@
         </a>
     </details>
 
-    <details class="nav-group" open>
+    <details class="nav-group">
         <summary class="nav-group-label">ACCESS &amp; IDENTITY</summary>
         <a href="#access-keys">
             <span class="nav-icon">⌑</span>
@@ -59,7 +59,7 @@
         </a>
     </details>
 
-    <details class="nav-group" open>
+    <details class="nav-group">
         <summary class="nav-group-label">NETWORK INTELLIGENCE</summary>
         <a href="#intelligence">
             <span class="nav-icon">◈</span>
@@ -71,7 +71,7 @@
         </a>
     </details>
 
-    <details class="nav-group" open>
+    <details class="nav-group">
         <summary class="nav-group-label">DEVELOPER PLATFORM</summary>
         <a href="#developer-platform">
             <span class="nav-icon">⌘</span>
@@ -116,116 +116,168 @@
                     <p>Inspect first. Authorize deliberately. Protect digital assets across connected networks.</p>
                 </div>
 
-                <div class="system-status status-checking" id="systemStatus" role="status" aria-live="polite">
-    <span class="status-dot status-checking" id="systemStatusDot"></span>
-    <span id="systemStatusText">Checking...</span>
-</div>
+                <div class="ag-v15-header-actions">
+                    <div class="system-status status-checking" id="systemStatus" role="status" aria-live="polite">
+                        <span class="status-dot status-checking" id="systemStatusDot"></span>
+                        <span id="systemStatusText">Checking...</span>
+                    </div>
+                    <div class="ag-v15-access-actions" role="group" aria-label="Account and wallet access">
+                        <a class="ag-v15-header-button ag-v15-account-button" href="#account-settings" id="agV15AccountLink">Log in / Sign up</a>
+                        <button class="ag-v15-header-button ag-v15-wallet-button" type="button" id="agV15WalletConnect">Connect Wallet</button>
+                        <span class="ag-v15-wallet-indicator" id="agV15WalletIndicator" aria-live="polite">Wallet not connected</span>
+                    </div>
+                </div>
             </header>
 
-            <section class="ag-command-center" id="dashboard">
+            <section class="ag-command-center ag-soc" id="dashboard">
 
-    <div class="ag-command-top">
-        <div class="ag-command-intro">
-            <span class="ag-command-eyebrow">AGENTGUARDAI / SECURITY COMMAND CENTER</span>
-            <h2>Analyse Before Execution<span>.</span></h2>
-            <p>
-                A pre-execution security layer for proposed blockchain transactions, wallet authorization and connected digital services.
-            </p>
-
-            <div class="ag-command-actions">
-                <a href="#transaction" class="ag-command-primary">
-                    Run a Security Inspection <span>→</span>
-                </a>
-                <a href="#intelligence" class="ag-command-secondary">
-                    View Security Capabilities
-                </a>
-            </div>
+    <div class="ag-soc-heading">
+        <div>
+            <span class="ag-command-eyebrow">AGENTGUARDAI / SECURITY OPERATIONS</span>
+            <h2>Security Command Centre<span>.</span></h2>
+            <p>Monitor platform operations, review security assessments and inspect transactions before execution.</p>
         </div>
 
-        <div class="ag-command-status-panel">
-            <span class="ag-command-panel-label">PLATFORM STATUS</span>
-            <div class="ag-command-live">
-                <span class="ag-command-live-dot"></span>
-                <span>Security Engine</span>
-                <strong>CHECKING LIVE STATUS</strong>
-            </div>
-            <div class="ag-command-status-divider"></div>
-            <div class="ag-command-status-row">
-                <span>Inspection mode</span>
-                <strong>READ-ONLY / SIMULATED</strong>
-            </div>
-            <div class="ag-command-status-row">
-                <span>Transaction signing</span>
-                <strong>NOT ENABLED</strong>
-            </div>
-            <div class="ag-command-status-row">
-                <span>Platform stage</span>
-                <strong>PUBLIC BETA · EXPERIMENTAL</strong>
-            </div>
-        </div>
+        <a href="#transaction" class="ag-command-primary">
+            Inspect Transaction <span>→</span>
+        </a>
     </div>
 
-    <div class="ag-command-metrics">
-        <article class="ag-command-metric">
-            <span class="ag-metric-label">RISK ENGINE</span>
-            <strong>DETERMINISTIC RULES</strong>
-            <p>Risk signals and policy-based assessment</p>
-        </article>
-
-        <article class="ag-command-metric">
-            <span class="ag-metric-label">NETWORK ARCHITECTURE</span>
-            <strong>MULTI-CHAIN</strong>
-            <p>Multi-chain product architecture with clearly scoped network capabilities.</p>
-        </article>
-
-        <article class="ag-command-metric">
-            <span class="ag-metric-label">EXECUTION CONTROL</span>
-            <strong>INSPECTION FIRST</strong>
-            <p>No real transaction is signed or broadcast</p>
-        </article>
-    </div>
-
-    <div class="ag-platform-principles" aria-label="Platform operating principles">
-        <div><span>01</span><strong>Inspect</strong><small>Evaluate before execution</small></div>
-        <div><span>02</span><strong>Decide</strong><small>Review findings and policy</small></div>
-        <div><span>03</span><strong>Authorize</strong><small>Separate, explicit authorization</small></div>
-        <div><span>04</span><strong>Control</strong><small>Execution safeguards remain independent</small></div>
-    </div>
-
-    <div class="ag-command-products">
-        <div class="ag-command-products-heading">
+    <div class="ag-soc-status-strip">
+        <div class="ag-soc-status-main">
+            <span class="ag-soc-indicator" id="agSocHealthDot"></span>
             <div>
-                <span class="ag-command-eyebrow">SECURITY INFRASTRUCTURE</span>
-                <h3>Protection Modules</h3>
+                <small>PLATFORM OPERATIONS</small>
+                <strong id="agSocHealthText">Checking backend...</strong>
             </div>
-            <span class="ag-command-beta">PUBLIC BETA</span>
         </div>
 
-        <div class="ag-command-product-grid">
-            <a href="#transaction" class="ag-command-product">
-                <span class="ag-product-icon">⌁</span>
-                <span class="ag-product-tag">CORE PRODUCT</span>
-                <h4>Transaction Protection</h4>
-                <p>Evaluate proposed transactions and identify configured risk signals before execution.</p>
-                <span class="ag-product-link">Open protection module →</span>
-            </a>
-
-            <a href="#access-keys" class="ag-command-product">
-                <span class="ag-product-icon">⬡</span>
-                <span class="ag-product-tag">ACCESS SECURITY</span>
-                <h4>AccessShield</h4>
-                <p>Access-security roadmap for API-connected services, user accounts and AI agents. Current live scanner checks NEAR access-key permissions.</p>
-                <span class="ag-product-link">Explore access analysis →</span>
-            </a>
-
-            <a href="#intelligence" class="ag-command-product">
-                <span class="ag-product-icon">◎</span>
-                <span class="ag-product-tag">NETWORK INTELLIGENCE</span>
-                <h4>Network Intelligence</h4>
-                <p>Inspect available blockchain data and review network security signals.</p>
-                <span class="ag-product-link">Explore intelligence →</span>
-            </a>
+        <div class="ag-soc-status-meta">
+            <span>PLATFORM STAGE</span>
+            <strong>PUBLIC BETA / EXPERIMENTAL</strong>
         </div>
+
+        <div class="ag-soc-status-meta">
+            <span>EXECUTION MODE</span>
+            <strong>INSPECTION FIRST</strong>
+        </div>
+    </div>
+
+    <div class="ag-soc-section-heading">
+        <div>
+            <span class="ag-command-eyebrow">OPERATIONAL OVERVIEW</span>
+            <h3>Security telemetry</h3>
+        </div>
+        <span class="ag-soc-updated" id="agSocUpdated">Awaiting data</span>
+    </div>
+
+    <div class="ag-soc-metrics">
+
+        <article class="ag-soc-card">
+            <div class="ag-soc-card-top">
+                <span>SYSTEM HEALTH</span>
+                <span class="ag-soc-card-icon">◉</span>
+            </div>
+            <strong id="agSocSystemMetric">CHECKING</strong>
+            <p id="agSocSystemDetail">Checking backend availability.</p>
+        </article>
+
+        <article class="ag-soc-card">
+            <div class="ag-soc-card-top">
+                <span>ASSESSMENTS</span>
+                <span class="ag-soc-card-icon">⌁</span>
+            </div>
+            <strong id="agSocAssessmentMetric">—</strong>
+            <p>Recent transaction assessments returned by the history API.</p>
+        </article>
+
+        <article class="ag-soc-card">
+            <div class="ag-soc-card-top">
+                <span>HIGH-RISK ASSESSMENTS</span>
+                <span class="ag-soc-card-icon">△</span>
+            </div>
+            <strong id="agSocRiskMetric">—</strong>
+            <p>Assessments with a recorded risk score of 70 or above.</p>
+        </article>
+
+        <article class="ag-soc-card">
+            <div class="ag-soc-card-top">
+                <span>NETWORK CAPABILITIES</span>
+                <span class="ag-soc-card-icon">◎</span>
+            </div>
+            <strong>NETWORK-SCOPED</strong>
+            <p>Availability depends on the selected network integration.</p>
+        </article>
+
+    </div>
+
+    <div class="ag-soc-workspace">
+
+        <section class="ag-soc-panel ag-soc-events">
+            <div class="ag-soc-panel-heading">
+                <div>
+                    <span class="ag-command-eyebrow">SECURITY ACTIVITY</span>
+                    <h3>Recent assessments</h3>
+                </div>
+                <a href="#history">Full history →</a>
+            </div>
+
+            <div class="ag-soc-event-list" id="agSocRecentEvents" aria-live="polite">
+                <div class="ag-soc-empty">Loading security activity...</div>
+            </div>
+        </section>
+
+        <section class="ag-soc-panel ag-soc-actions">
+            <div class="ag-soc-panel-heading">
+                <div>
+                    <span class="ag-command-eyebrow">OPERATOR ACTIONS</span>
+                    <h3>Security controls</h3>
+                </div>
+            </div>
+
+            <a href="#transaction" class="ag-soc-action">
+                <span class="ag-soc-action-icon">⌁</span>
+                <span>
+                    <strong>Pre-Execution Security</strong>
+                    <small>Inspect a proposed transaction</small>
+                </span>
+                <span>→</span>
+            </a>
+
+            <a href="#approvals" class="ag-soc-action">
+                <span class="ag-soc-action-icon">✓</span>
+                <span>
+                    <strong>Approval Centre</strong>
+                    <small>Protected access · Personal Approval Key required</small>
+                </span>
+                <span>→</span>
+            </a>
+
+            <a href="#access-keys" class="ag-soc-action">
+                <span class="ag-soc-action-icon">⬡</span>
+                <span>
+                    <strong>AccessShield</strong>
+                    <small>Inspect available access permissions</small>
+                </span>
+                <span>→</span>
+            </a>
+
+            <a href="#intelligence" class="ag-soc-action">
+                <span class="ag-soc-action-icon">◈</span>
+                <span>
+                    <strong>Network Intelligence</strong>
+                    <small>Explore available network signals</small>
+                </span>
+                <span>→</span>
+            </a>
+
+        </section>
+
+    </div>
+
+    <div class="ag-soc-footer">
+        <span>AGENTGUARDAI SECURITY INFRASTRUCTURE</span>
+        <span>READ-ONLY MONITORING · NO AUTOMATIC TRANSACTION SIGNING</span>
     </div>
 
 </section>
@@ -1790,4 +1842,6 @@ except AgentGuardError as error:
 
 </body>
 </html>
+
+
 

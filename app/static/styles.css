@@ -8228,3 +8228,115 @@ body.ag-sidebar-collapsed .main-content > header.topbar {
 .ag-v14-disclaimer { margin:14px 0 0; color:#8294aa; font-size:10px; line-height:1.6; }
 @media(max-width:900px) { .ag-v14-layout { grid-template-columns:1fr; } .ag-v14-records { max-height:360px; } }
 @media(max-width:600px) { .ag-v14-investigation { padding:15px; } .ag-v14-heading { flex-direction:column; } .ag-v14-button { width:100%; } .ag-v14-list-head { align-items:flex-start; flex-direction:column; } .ag-v14-fields { grid-template-columns:1fr; } .ag-v14-detail-head { align-items:flex-start; flex-direction:column; } }
+
+
+/* AGENTGUARDAI_V15_HEADER_ACCESS */
+.main-content > header.topbar {
+    position: fixed !important;
+    top: 0 !important;
+    z-index: 1150 !important;
+    box-sizing: border-box;
+}
+.main-content > header.topbar .ag-v15-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    min-width: 0;
+    flex: 0 1 auto;
+}
+.ag-v15-access-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.ag-v15-header-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 39px;
+    padding: 9px 13px;
+    border: 1px solid rgba(111, 191, 190, .32);
+    border-radius: 10px;
+    color: #eaf7f7 !important;
+    background: rgba(15, 40, 54, .88);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 750;
+    text-decoration: none !important;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.ag-v15-header-button:hover {
+    border-color: rgba(82, 224, 195, .75);
+    background: rgba(27, 73, 82, .92);
+    transform: translateY(-1px);
+}
+.ag-v15-wallet-button {
+    border-color: rgba(66, 224, 193, .48);
+    background: linear-gradient(135deg, rgba(18, 105, 91, .92), rgba(15, 63, 78, .96));
+}
+.ag-v15-wallet-indicator {
+    max-width: 150px;
+    overflow: hidden;
+    color: #a8c7cf;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+@media (max-width: 900px) {
+    .main-content > header.topbar {
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+    }
+    .main-content > header.topbar .ag-v15-header-actions {
+        flex-wrap: wrap;
+    }
+}
+@media (max-width: 650px) {
+    .main-content > header.topbar {
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 13px 12px !important;
+    }
+    .main-content > header.topbar .ag-v15-header-actions {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .ag-v15-access-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+    }
+    .ag-v15-header-button { min-height: 37px; padding: 8px 9px; font-size: 11px; }
+    .ag-v15-wallet-indicator {
+        grid-column: 1 / -1;
+        max-width: 100%;
+        text-align: center;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ag-v15-header-button { transition: none !important; }
+    .ag-v15-header-button:hover { transform: none; }
+}
+
+
+
+/* AGENTGUARDAI_V15_1_AUTHENTICATED_HEADER */
+.ag-v15-header-button[hidden] {
+    display: none !important;
+}
+.ag-v15-logout-button {
+    border-color: rgba(89, 207, 177, .5);
+    background: linear-gradient(135deg, rgba(16, 91, 79, .96), rgba(13, 58, 72, .96));
+}
+.ag-v15-access-actions.ag-v15-authenticated {
+    justify-content: flex-end;
+}
+
