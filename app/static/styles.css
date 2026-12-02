@@ -8351,3 +8351,10 @@ body.ag-sidebar-collapsed .main-content > header.topbar {
     display: inline-flex;
 }
 
+
+
+/* AGENTGUARDAI_V15_3_HIDE_AUTH_CARD */
+#account-access[hidden] {
+    display: none !important;
+}
+

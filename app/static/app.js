@@ -5414,3 +5414,60 @@ loadDeveloperAnalytics();
     window.setInterval(applyHeaderState, 1200);
 })();
 
+
+
+// AGENTGUARDAI_V15_3_HIDE_AUTH_CARD
+// Hide only the email/password account-access card after server-confirmed login.
+// Keep email verification and Approval Key/recovery areas untouched.
+(() => {
+    const accountCard = document.getElementById("account-access");
+    const headerLogout = document.getElementById("agV15HeaderLogout");
+    const headerLogin = document.getElementById("agV15AccountLink");
+    if (!accountCard) return;
+
+    let loggedIn = false;
+    let requestInFlight = false;
+
+    const render = () => {
+        accountCard.hidden = loggedIn;
+        accountCard.setAttribute("aria-hidden", loggedIn ? "true" : "false");
+        if (headerLogout) headerLogout.hidden = !loggedIn;
+        if (headerLogin) headerLogin.hidden = loggedIn;
+    };
+
+    const checkSession = async () => {
+        if (requestInFlight) return;
+        requestInFlight = true;
+        try {
+            const response = await fetch("/auth/me", {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            loggedIn = response.ok;
+        } catch (_) {
+            // Fail open for the sign-in form if session status cannot be confirmed.
+            loggedIn = false;
+        } finally {
+            requestInFlight = false;
+            render();
+        }
+    };
+
+    const loginButton = document.getElementById("loginAccount");
+    const registerButton = document.getElementById("registerAccount");
+    const logoutButton = document.getElementById("logoutAccount");
+
+    if (loginButton) loginButton.addEventListener("click", () => window.setTimeout(checkSession, 600));
+    if (registerButton) registerButton.addEventListener("click", () => window.setTimeout(checkSession, 600));
+    if (logoutButton) logoutButton.addEventListener("click", () => window.setTimeout(checkSession, 600));
+    if (headerLogout) headerLogout.addEventListener("click", () => window.setTimeout(checkSession, 700));
+
+    window.addEventListener("pageshow", checkSession);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) checkSession();
+    });
+    checkSession();
+})();
+
