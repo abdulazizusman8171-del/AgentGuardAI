@@ -737,6 +737,45 @@ def security_intelligence(payload: dict[str, Any], request: Request):
         )
 
 
+def _resolve_transaction_explorer(network, chain_id, transaction_hash):
+    """Return an explorer URL only for recognised networks and valid hashes."""
+    import re
+
+    if not isinstance(transaction_hash, str):
+        return None
+
+    tx_hash = transaction_hash.strip()
+
+    if re.fullmatch(r"0x[a-fA-F0-9]{64}", tx_hash):
+        explorers = {
+            1: "https://etherscan.io/tx/",
+            11155111: "https://sepolia.etherscan.io/tx/",
+            56: "https://bscscan.com/tx/",
+            97: "https://testnet.bscscan.com/tx/",
+            137: "https://polygonscan.com/tx/",
+            80002: "https://amoy.polygonscan.com/tx/",
+            42161: "https://arbiscan.io/tx/",
+            421614: "https://sepolia.arbiscan.io/tx/",
+            10: "https://optimistic.etherscan.io/tx/",
+            11155420: "https://sepolia-optimism.etherscan.io/tx/",
+            8453: "https://basescan.org/tx/",
+            84532: "https://sepolia.basescan.org/tx/",
+            43114: "https://snowtrace.io/tx/",
+            43113: "https://testnet.snowtrace.io/tx/",
+        }
+        base = explorers.get(chain_id)
+        return base + tx_hash if base else None
+
+    if re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,64}", tx_hash):
+        normalized = str(network or "").strip().lower()
+        if normalized in ("near", "near-mainnet", "near mainnet"):
+            return "https://nearblocks.io/txns/" + tx_hash
+        if normalized in ("near-testnet", "near testnet"):
+            return "https://testnet.nearblocks.io/txns/" + tx_hash
+
+    return None
+
+
 @app.get("/transactions/history")
 def transaction_history(
     request: Request,
@@ -749,6 +788,13 @@ def transaction_history(
             owner_user_id=user["id"],
             limit=limit
         )
+
+        for item in transactions:
+            item["explorer_url"] = _resolve_transaction_explorer(
+                item.get("network"),
+                item.get("chain_id"),
+                item.get("transaction_hash")
+            )
 
         return {
             "success": True,
@@ -845,6 +891,7 @@ def process_transaction(payload: dict[str, Any], request: Request):
         is_bnb_transaction = str(transaction.get("network", "")).strip().lower() == "bnb"
         user = get_optional_authenticated_user(request)
         verified_wallet_authorization = None
+        verified_chain_id = None
 
         # Verify the wallet signature without consuming its one-time nonce.
         if is_bnb_transaction:
@@ -865,6 +912,7 @@ def process_transaction(payload: dict[str, Any], request: Request):
                     signature=wallet_auth.get("signature"),
                     chain_id=wallet_auth.get("chain_id", 97),
                 )
+                verified_chain_id = verified_wallet_authorization["chain_id"]
             except AuthorizationError as error:
                 raise HTTPException(status_code=401, detail=str(error))
 
@@ -886,7 +934,8 @@ def process_transaction(payload: dict[str, Any], request: Request):
                 tracker.record_transaction_assessment(
                     transaction, security_report,
                     execution_status="APPROVAL_REQUIRED",
-                    owner_user_id=user["id"] if user else None
+                    owner_user_id=user["id"] if user else None,
+            chain_id=verified_chain_id
                 )
                 raise HTTPException(
                     status_code=403,
@@ -934,7 +983,8 @@ def process_transaction(payload: dict[str, Any], request: Request):
                 tracker.record_transaction_assessment(
                     transaction, security_report,
                     execution_status="APPROVAL_REJECTED",
-                    owner_user_id=user["id"] if user else None
+                    owner_user_id=user["id"] if user else None,
+            chain_id=verified_chain_id
                 )
                 return {
                     "security_report": security_report,
@@ -955,7 +1005,8 @@ def process_transaction(payload: dict[str, Any], request: Request):
                 tracker.record_transaction_assessment(
                     transaction, security_report,
                     execution_status="APPROVAL_REJECTED",
-                    owner_user_id=user["id"] if user else None
+                    owner_user_id=user["id"] if user else None,
+            chain_id=verified_chain_id
                 )
                 return {
                     "security_report": security_report,
@@ -977,7 +1028,8 @@ def process_transaction(payload: dict[str, Any], request: Request):
             transaction,
             security_report,
             execution_status=execution_result["status"],
-            owner_user_id=user["id"] if user else None
+            owner_user_id=user["id"] if user else None,
+            chain_id=verified_chain_id
         )
 
         return {

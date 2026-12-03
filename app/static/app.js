@@ -5383,6 +5383,84 @@ loadDeveloperAnalytics();
         appendField(grid, "Assessed at", dateText(item.assessed_at || item.created_at || item.timestamp));
         detail.appendChild(grid);
 
+        // Universal transaction explorer and internal security evidence.
+        const evidencePanel = document.createElement("section");
+        evidencePanel.className = "ag-v14-summary";
+
+        const isBlocked = Boolean(
+            item.evidence_id ||
+            item.decision === "BLOCK" ||
+            item.execution_status === "BLOCKED"
+        );
+
+        if (isBlocked) {
+            const heading = document.createElement("strong");
+            heading.textContent = "BLOCKED — SECURITY EVIDENCE";
+            evidencePanel.appendChild(heading);
+
+            const evidenceId = document.createElement("p");
+            evidenceId.textContent = "Evidence ID: " +
+                safeText(item.evidence_id, "Evidence reference unavailable");
+            evidencePanel.appendChild(evidenceId);
+
+            const reason = document.createElement("p");
+            reason.textContent = "Blocking reason: " +
+                safeText(item.blocking_reason, "See recorded reasons below");
+            evidencePanel.appendChild(reason);
+
+            const explanation = document.createElement("p");
+            explanation.textContent =
+                "This transaction was blocked before broadcast. This is an AgentGuardAI security record, not an on-chain transaction.";
+            evidencePanel.appendChild(explanation);
+        }
+
+        if (item.chain_id !== null && item.chain_id !== undefined) {
+            const chain = document.createElement("p");
+            chain.textContent = "Chain ID: " + String(item.chain_id);
+            evidencePanel.appendChild(chain);
+        }
+
+        // Only allow known HTTPS explorer hosts.
+        if (typeof item.explorer_url === "string" && item.explorer_url) {
+            try {
+                const parsed = new URL(item.explorer_url);
+                const allowedHosts = new Set([
+                    "etherscan.io",
+                    "sepolia.etherscan.io",
+                    "bscscan.com",
+                    "testnet.bscscan.com",
+                    "polygonscan.com",
+                    "amoy.polygonscan.com",
+                    "arbiscan.io",
+                    "sepolia.arbiscan.io",
+                    "optimistic.etherscan.io",
+                    "sepolia-optimism.etherscan.io",
+                    "basescan.org",
+                    "sepolia.basescan.org",
+                    "snowtrace.io",
+                    "testnet.snowtrace.io",
+                    "nearblocks.io",
+                    "testnet.nearblocks.io"
+                ]);
+
+                if (parsed.protocol === "https:" && allowedHosts.has(parsed.hostname)) {
+                    const link = document.createElement("a");
+                    link.href = parsed.href;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = "View on Blockchain Explorer ↗";
+                    link.className = "ag-v14-explorer-link";
+                    evidencePanel.appendChild(link);
+                }
+            } catch (_) {
+                // Invalid or untrusted explorer URL: do not render a link.
+            }
+        }
+
+        if (evidencePanel.childNodes.length) {
+            detail.appendChild(evidencePanel);
+        }
+
         appendList(detail, "Recorded reasons / signals", item.reasons || item.findings, "No reason or finding details were included in this history record.");
         appendList(detail, "Recorded recommendations", item.recommendations, "No recommendations were included in this history record.");
 

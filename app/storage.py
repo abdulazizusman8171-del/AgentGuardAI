@@ -1044,6 +1044,20 @@ class SQLiteTransactionTracker:
                 "ALTER TABLE transaction_assessments ADD COLUMN owner_user_id INTEGER"
             )
 
+        evidence_columns = {
+            "evidence_id": "TEXT",
+            "chain_id": "INTEGER",
+            "transaction_hash": "TEXT",
+            "blocking_reason": "TEXT",
+        }
+
+        for column_name, column_type in evidence_columns.items():
+            if column_name not in columns:
+                connection.execute(
+                    f"ALTER TABLE transaction_assessments "
+                    f"ADD COLUMN {column_name} {column_type}"
+                )
+
         connection.execute("""
             CREATE INDEX IF NOT EXISTS
             idx_assessment_transaction
@@ -1055,7 +1069,9 @@ class SQLiteTransactionTracker:
         transaction,
         security_report,
         execution_status="NOT_EXECUTED",
-        owner_user_id=None
+        owner_user_id=None,
+        chain_id=None,
+        transaction_hash=None
     ):
 
         import json
@@ -1108,7 +1124,9 @@ class SQLiteTransactionTracker:
             "APPROVAL_REQUIRED",
             "EXECUTED",
             "BLOCKED",
-            "FAILED"
+            "FAILED",
+
+            "APPROVAL_REJECTED"
         ):
             raise ValueError("Invalid execution status")
 
@@ -1117,10 +1135,49 @@ class SQLiteTransactionTracker:
         if not isinstance(recipient, str):
             raise ValueError("Invalid recipient address")
 
+        import re
+        import uuid
+
+        if chain_id is not None and (
+            type(chain_id) is not int or chain_id <= 0
+        ):
+            raise ValueError("Invalid chain ID")
+
+        if transaction_hash is not None:
+            if not isinstance(transaction_hash, str):
+                raise ValueError("Invalid transaction hash")
+            transaction_hash = transaction_hash.strip()
+            is_evm_hash = bool(
+                re.fullmatch(r"0x[a-fA-F0-9]{64}", transaction_hash)
+            )
+            is_near_hash = bool(
+                re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,64}", transaction_hash)
+            )
+            if not (is_evm_hash or is_near_hash):
+                raise ValueError("Unsupported transaction hash format")
+
+        is_blocked = (
+            decision == "BLOCK"
+            or execution_status in ("BLOCKED", "APPROVAL_REJECTED")
+        )
+
+        evidence_id = (
+            "AG-EVD-" + uuid.uuid4().hex[:16].upper()
+            if is_blocked else None
+        )
+
+        blocking_reason = None
+        if is_blocked:
+            blocking_reason = (
+                str(reasons[0])[:500]
+                if reasons else "Transaction blocked by security policy"
+            )
+
         with closing(self._connect()) as connection:
             with connection:
 
                 self._ensure_assessments_table(connection)
+
 
                 connection.execute("""
                     CREATE INDEX IF NOT EXISTS
@@ -1138,9 +1195,13 @@ class SQLiteTransactionTracker:
                         decision,
                         reasons_json,
                         execution_status,
-                        owner_user_id
+                        owner_user_id,
+                        evidence_id,
+                        chain_id,
+                        transaction_hash,
+                        blocking_reason
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     transaction_id,
                     network.strip().lower(),
@@ -1150,7 +1211,11 @@ class SQLiteTransactionTracker:
                     decision,
                     json.dumps(reasons),
                     execution_status,
-                    owner_user_id
+                    owner_user_id,
+                    evidence_id,
+                    chain_id,
+                    transaction_hash,
+                    blocking_reason
                 ))
 
     def get_assessment_history(self, owner_user_id, limit=50):
@@ -1184,7 +1249,11 @@ class SQLiteTransactionTracker:
                     decision,
                     reasons_json,
                     execution_status,
-                    assessed_at
+                    assessed_at,
+                    evidence_id,
+                    chain_id,
+                    transaction_hash,
+                    blocking_reason
                 FROM transaction_assessments
                 WHERE owner_user_id = ?
                 ORDER BY id DESC
@@ -1201,7 +1270,11 @@ class SQLiteTransactionTracker:
             "decision",
             "reasons_json",
             "execution_status",
-            "assessed_at"
+            "assessed_at",
+            "evidence_id",
+            "chain_id",
+            "transaction_hash",
+            "blocking_reason"
         ]
 
         history = []
@@ -3312,8 +3385,3 @@ class SQLiteTransactionTracker:
         result = dict(zip(columns, row))
         result["report"] = json.loads(result.pop("report_json"))
         return result
-
-
-
-
-

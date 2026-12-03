@@ -96,7 +96,7 @@ class TestAgentGuardAPI(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("AgentGuardAI | Security Infrastructure", response.text)
-        self.assertIn("Analyse Before Execution", response.text)
+        self.assertIn("Inspect a proposed transaction before it reaches execution.", response.text)
         self.assertIn("Transaction Protection", response.text)
         self.assertIn("AccessShield", response.text)
         self.assertIn("PUBLIC BETA", response.text)
@@ -721,6 +721,53 @@ class TestAgentGuardAPI(unittest.TestCase):
         self.assertEqual(len(history), 1)
         self.assertEqual(history[0]["decision"], "ALLOW")
         self.assertEqual(history[0]["execution_status"], "FAILED")
+
+
+    def test_simulated_transaction_never_gets_explorer_link_from_payload_hash(self):
+        transaction = self.safe_transaction.copy()
+        transaction["transaction_hash"] = "0x" + "a" * 64
+
+        response = self.client.post("/process", json=transaction)
+        self.assertEqual(response.status_code, 200)
+
+        history_response = self.client.get("/transactions/history")
+        self.assertEqual(history_response.status_code, 200)
+
+        item = history_response.json()["transactions"][0]
+        self.assertIsNone(item["transaction_hash"])
+        self.assertIsNone(item["explorer_url"])
+
+    def test_explorer_resolver_supports_bnb_testnet(self):
+        tx_hash = "0x" + "a" * 64
+
+        url = api._resolve_transaction_explorer(
+            "bsc",
+            97,
+            tx_hash,
+        )
+
+        self.assertEqual(
+            url,
+            "https://testnet.bscscan.com/tx/" + tx_hash,
+        )
+
+    def test_explorer_resolver_rejects_invalid_hash_and_chain(self):
+        self.assertIsNone(
+            api._resolve_transaction_explorer(
+                "bsc",
+                97,
+                "not-a-valid-hash",
+            )
+        )
+
+        self.assertIsNone(
+            api._resolve_transaction_explorer(
+                "unknown",
+                999999,
+                "0x" + "a" * 64,
+            )
+        )
+
 
     def test_transaction_history_requires_authentication(self):
         anonymous = TestClient(api.app)
@@ -2008,8 +2055,3 @@ class TestAgentGuardAPI(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-
-
-
