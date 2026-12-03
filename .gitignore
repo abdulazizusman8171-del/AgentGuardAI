@@ -18,3 +18,8 @@ backup_*/
 # Local build artifacts and test logs
 dist/
 auth_api_test_errors.txt
+.venv-v7-tests/
+node_modules/
+**/node_modules/
+v7-testnet-deployment.json
+artifacts/
