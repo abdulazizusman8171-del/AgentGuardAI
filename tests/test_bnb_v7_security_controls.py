@@ -69,6 +69,10 @@ class TestBNBV7SecurityControls(unittest.TestCase):
             wallet_address=self.WALLET
         )
 
+    def test_zero_transaction_amount_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "positive"):
+            self.run_preflight(amount=0)
+
     def test_valid_vault_passes_all_security_checks(self):
         result = self.run_preflight()
 

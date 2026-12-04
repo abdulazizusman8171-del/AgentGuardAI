@@ -4677,6 +4677,36 @@ loadDeveloperAnalytics();
         make("span", "ag-v7-network-label", "CHAIN ID 97")
     );
 
+    const verificationPanel = make("section", "ag-v7-verification");
+    verificationPanel.setAttribute("aria-live", "polite");
+
+    const verificationHeader = make("div", "ag-v7-verification-header");
+    const verificationTitle = make("strong", "", "DEPLOYMENT VERIFICATION");
+    const verifyButton = make("button", "ag-v7-verify-button", "Verify Now");
+    verifyButton.id = "agV7VerifyNow";
+    verifyButton.type = "button";
+    verificationHeader.append(verificationTitle, verifyButton);
+
+    const verificationStatus = make("div", "ag-v7-verification-status", "Verification pending");
+    verificationStatus.id = "agV7VerificationStatus";
+
+    const readinessStatus = make("div", "ag-v7-readiness", "Operational readiness: checking");
+    readinessStatus.id = "agV7Readiness";
+
+    const verificationChecks = make("div", "ag-v7-verification-checks");
+    verificationChecks.id = "agV7VerificationChecks";
+
+    const verificationReasons = make("div", "ag-v7-verification-reasons");
+    verificationReasons.id = "agV7VerificationReasons";
+
+    verificationPanel.append(
+        verificationHeader,
+        verificationStatus,
+        readinessStatus,
+        verificationChecks,
+        verificationReasons
+    );
+
     const balance = make("div", "ag-v7-balance");
     balance.append(
         make("small", "", "VAULT BALANCE"),
@@ -4755,6 +4785,7 @@ loadDeveloperAnalytics();
 
     bnbBody.append(
         vaultHeading,
+        verificationPanel,
         balance,
         bnbMetrics,
         allowance,
@@ -4869,6 +4900,58 @@ loadDeveloperAnalytics();
 
             const factory = await factoryResponse.json();
 
+            const verificationResponse = await fetch(
+                `/bnb/verification?wallet=${encodeURIComponent(bnbOwnerAddress)}`,
+                {
+                    cache: "no-store",
+                    headers: { "Accept": "application/json" }
+                }
+            );
+
+            if (!verificationResponse.ok) {
+                throw new Error(`Verification API returned HTTP ${verificationResponse.status}`);
+            }
+
+            const verification = await verificationResponse.json();
+
+            if (!["VERIFIED", "FAILED", "PARTIAL"].includes(verification.verification_status)) {
+                throw new Error("Unrecognized verification status.");
+            }
+
+            const verificationNode = document.getElementById("agV7VerificationStatus");
+            const readinessNode = document.getElementById("agV7Readiness");
+            const checksNode = document.getElementById("agV7VerificationChecks");
+            const reasonsNode = document.getElementById("agV7VerificationReasons");
+
+            verificationNode.textContent =
+                `Deployment: ${verification.verification_status}`;
+            verificationNode.className =
+                `ag-v7-verification-status is-${verification.verification_status.toLowerCase()}`;
+
+            readinessNode.textContent =
+                `Operational readiness: ${verification.operationally_ready ? "READY" : "NOT READY"}`;
+            readinessNode.className =
+                `ag-v7-readiness ${verification.operationally_ready ? "is-ready" : "is-not-ready"}`;
+
+            checksNode.replaceChildren();
+
+            if (verification.checks && typeof verification.checks === "object") {
+                Object.entries(verification.checks).forEach(([name, passed]) => {
+                    checksNode.append(make(
+                        "div",
+                        passed ? "ag-v7-check is-passed" : "ag-v7-check is-failed",
+                        `${passed ? "?" : "?"} ${name.replaceAll("_", " ")}`
+                    ));
+                });
+            } else {
+                checksNode.textContent = "Individual checks were not supplied.";
+            }
+
+            reasonsNode.textContent =
+                Array.isArray(verification.reasons) && verification.reasons.length
+                ? `Findings: ${verification.reasons.join(" ? ")}`
+                : "No verification failures reported.";
+
             if (factory.chain_id !== 97 || !factory.contract_deployed) {
                 throw new Error("BNB Testnet factory verification failed.");
             }
@@ -4982,6 +5065,11 @@ loadDeveloperAnalytics();
         } finally {
             bnbRequestRunning = false;
         }
+    }
+
+    const verifyNowButton = document.getElementById("agV7VerifyNow");
+    if (verifyNowButton) {
+        verifyNowButton.addEventListener("click", () => refreshBnb());
     }
 
     refreshBnb();

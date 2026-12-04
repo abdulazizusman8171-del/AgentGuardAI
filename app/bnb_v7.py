@@ -2,6 +2,7 @@
 import os
 import re
 from decimal import Decimal
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
@@ -268,6 +269,171 @@ def vault_security(address: str):
     }
 
 
+@router.get("/verification")
+def v7_verification(wallet: str = Query(...)):
+    """
+    Read-only verification of an existing BNB V7 factory and wallet vault.
+    Deployment integrity is reported separately from operational readiness.
+    """
+    verified_at = datetime.now(timezone.utc).isoformat()
+
+    chain_id = check_network()
+    wallet = validate_address(wallet)
+
+    deployment = load_deployment()
+    factory_address = validate_address(deployment["factoryAddress"])
+
+    factory_deployed = contract_exists(factory_address)
+
+    has_vault = function_call(
+        factory_address,
+        "hasVault(address)",
+        ["address"],
+        [wallet],
+        ["bool"]
+    )[0]
+
+    checks = {
+        "network_verified": chain_id == EXPECTED_CHAIN_ID,
+        "factory_deployed": bool(factory_deployed),
+        "wallet_has_vault": bool(has_vault)
+    }
+
+    if not has_vault:
+        return {
+            "verification_status": "PARTIAL",
+            "operationally_ready": False,
+            "verified_at": verified_at,
+            "network": "BNB Smart Chain Testnet",
+            "chain_id": chain_id,
+            "wallet_address": wallet,
+            "factory_address": factory_address,
+            "vault_address": None,
+            "checks": checks,
+            "security_state": {},
+            "reasons": [
+                "No AgentGuard V7 vault is registered for this wallet."
+            ],
+            "read_only": True
+        }
+
+    vault_address = function_call(
+        factory_address,
+        "getVault(address)",
+        ["address"],
+        [wallet],
+        ["address"]
+    )[0]
+
+    vault_address = validate_address(vault_address)
+    vault_deployed = contract_exists(vault_address)
+
+    vault_owner = function_call(
+        vault_address,
+        "owner()",
+        output_types=["address"]
+    )[0]
+
+    paused = function_call(
+        vault_address,
+        "paused()",
+        output_types=["bool"]
+    )[0]
+
+    max_transaction = int(function_call(
+        vault_address,
+        "maxTransactionValue()",
+        output_types=["uint256"]
+    )[0])
+
+    daily_limit = int(function_call(
+        vault_address,
+        "dailySpendingLimit()",
+        output_types=["uint256"]
+    )[0])
+
+    daily_spent = int(function_call(
+        vault_address,
+        "getCurrentDaySpending()",
+        output_types=["uint256"]
+    )[0])
+
+    pending_recipient = function_call(
+        vault_address,
+        "pendingRecoveryRecipient()",
+        output_types=["address"]
+    )[0]
+
+    recovery_ready = int(function_call(
+        vault_address,
+        "recoveryReadyAt()",
+        output_types=["uint256"]
+    )[0])
+
+    zero_address = "0x0000000000000000000000000000000000000000"
+
+    recovery_pending = (
+        pending_recipient.lower() != zero_address
+        or recovery_ready > 0
+    )
+
+    owner_matches = vault_owner.lower() == wallet.lower()
+
+    checks.update({
+        "vault_deployed": bool(vault_deployed),
+        "vault_owner_matches_wallet": owner_matches,
+        "transaction_limit_configured": max_transaction > 0,
+        "daily_limit_configured": daily_limit > 0
+    })
+
+    deployment_verified = all(checks.values())
+    operationally_ready = deployment_verified and not paused and not recovery_pending
+
+    reasons = []
+
+    if not owner_matches:
+        reasons.append("Vault owner does not match the registered wallet.")
+
+    if max_transaction <= 0:
+        reasons.append("Vault transaction limit is not configured.")
+
+    if daily_limit <= 0:
+        reasons.append("Vault daily spending limit is not configured.")
+
+    if paused:
+        reasons.append("Vault is currently paused.")
+
+    if recovery_pending:
+        reasons.append("Vault has a pending recovery process.")
+
+    return {
+        "verification_status": (
+            "VERIFIED" if deployment_verified else "FAILED"
+        ),
+        "operationally_ready": operationally_ready,
+        "verified_at": verified_at,
+        "network": "BNB Smart Chain Testnet",
+        "chain_id": chain_id,
+        "wallet_address": wallet,
+        "factory_address": factory_address,
+        "vault_address": vault_address,
+        "vault_owner": vault_owner,
+        "transaction_limit_wei": str(max_transaction),
+        "daily_limit_wei": str(daily_limit),
+        "daily_spent_wei": str(daily_spent),
+        "remaining_daily_wei": str(max(0, daily_limit - daily_spent)),
+        "security_state": {
+            "paused": paused,
+            "recovery_pending": recovery_pending,
+            "pending_recovery_recipient": pending_recipient,
+            "recovery_ready_at": recovery_ready
+        },
+        "checks": checks,
+        "reasons": reasons,
+        "read_only": True
+    }
+
+
 def bnb_v7_preflight(amount_bnb, wallet_address=None):
     """
     Read-only BNB V7 pre-execution security checks.
@@ -277,8 +443,8 @@ def bnb_v7_preflight(amount_bnb, wallet_address=None):
     try:
         amount = Decimal(str(amount_bnb))
 
-        if not amount.is_finite() or amount < 0:
-            raise ValueError("Transaction amount must be a finite, non-negative number.")
+        if not amount.is_finite() or amount <= 0:
+            raise ValueError("Transaction amount must be a finite, positive number.")
 
         amount_wei_decimal = amount * Decimal(10**18)
 

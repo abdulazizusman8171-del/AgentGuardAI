@@ -9220,6 +9220,54 @@ body.ag-sidebar-collapsed .main-content > header.topbar {
 /* AGENTGUARD V7 VAULT COMMAND CENTER */
 .ag-v7-command { min-width: 0; }
 .ag-v7-body { margin-top: 20px; }
+.ag-v7-verification {
+    margin: 16px 0 20px;
+    padding: 14px;
+    border: 1px solid rgba(123,165,183,.2);
+    border-radius: 11px;
+    background: rgba(255,255,255,.025);
+}
+.ag-v7-verification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.ag-v7-verification-header strong {
+    color: #c4d5dc;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+.ag-v7-verify-button {
+    border: 1px solid rgba(232,195,110,.4);
+    border-radius: 7px;
+    padding: 7px 11px;
+    background: rgba(232,195,110,.08);
+    color: #e8c36e;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+.ag-v7-verify-button:disabled { opacity: .55; cursor: wait; }
+.ag-v7-verification-status,
+.ag-v7-readiness { margin-top: 11px; font-size: 12px; font-weight: 700; }
+.ag-v7-verification-status.is-verified,
+.ag-v7-readiness.is-ready { color: #62d6ad; }
+.ag-v7-verification-status.is-partial { color: #e8c36e; }
+.ag-v7-verification-status.is-failed,
+.ag-v7-readiness.is-not-ready { color: #ff8585; }
+.ag-v7-verification-checks { display: grid; gap: 6px; margin-top: 12px; }
+.ag-v7-check { font-size: 11px; overflow-wrap: anywhere; }
+.ag-v7-check.is-passed { color: #62d6ad; }
+.ag-v7-check.is-failed { color: #ff8585; }
+.ag-v7-verification-reasons {
+    margin-top: 10px;
+    color: #a9bbc4;
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
 .ag-v7-vault-heading,
 .ag-v7-allowance-heading {
     display: flex;
