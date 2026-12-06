@@ -207,29 +207,148 @@ AgentGuardAI is intended as an additional security layer, not a replacement for 
 
 ## 8. Testing
 
-The backend regression suite can be executed using:
+Run the backend regression suite:
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Validate the frontend JavaScript:
+Validate frontend JavaScript:
 
 ```powershell
 node --check .\app\static\app.js
 ```
 
-The latest reported backend regression run completed with **430 passing tests on November 30, 2026**.
+The latest reported full backend regression run completed with **445 passing tests in December 2026**.
 
-Passing automated tests do not establish that the platform is free from vulnerabilities or independently audited.
+Focused tests also cover BNB V7 verification, security controls, and preflight integration.
+
+Automated tests do not replace independent security audits.
 
 ---
 
-## 9. Project Roadmap
+## 9. Project Milestones
 
-Our long-term objective is to develop AgentGuardAI into universal transaction security infrastructure.
+### Foundation — Core Security Engine
+**Status: Completed**
 
-Key development priorities include:
+- Transaction risk evaluation.
+- Security policy enforcement.
+- Approval management.
+- Transaction history and persistence.
+- Simulated execution workflow.
+
+### NEAR Security Intelligence
+**Status: Implemented**
+
+- NEAR account investigation.
+- Transaction and receipt analysis.
+- Access-key and Gas Key security analysis.
+- Wallet behavior intelligence.
+- Network and market monitoring.
+
+### Agent Authorization Engine
+**Status: Implemented**
+
+- EIP-712 typed-data authorization.
+- EIP-1193 wallet integration.
+- One-time authorization nonces.
+- Session-bound authorization.
+- Wallet and chain verification.
+- Atomic authorization and approval consumption.
+
+### BNB V7 Smart Contract Development
+**Status: Testnet deployment achieved**
+
+- Solidity factory contract.
+- Individual personal vault contracts.
+- Spending limits and recipient policies.
+- Emergency pause and recovery controls.
+- Security policy development through V4.
+
+### RC1 — BNB V7 Verification Integration
+**Status: Completed and deployed**
+
+- Read-only BNB Testnet deployment verification.
+- Factory and vault deployment checks.
+- Wallet registration and ownership verification.
+- Transaction and daily spending-limit verification.
+- Pause and recovery-state checks.
+- Dashboard verification panel.
+- Production API verification confirmed.
+
+The production verification endpoint reported `VERIFIED`, with `operationally_ready: true` for the configured testnet deployment.
+
+### RC1 Quality Assurance
+**Status: Passed**
+
+- 445 backend regression tests passed in the latest reported full run.
+- Focused BNB V7 verification and security-control tests passed.
+- Frontend JavaScript validation performed.
+- Production health endpoint confirmed healthy.
+
+These results do not constitute an independent security audit.
+
+---
+
+## 10. Forward Roadmap — RC2 Multi-Chain Expansion
+
+**Status: Planned — Next development phase**
+
+Our next objective is to expand AgentGuardAI across multiple EVM-compatible networks while preserving existing BNB and NEAR functionality.
+
+### RC2.1 — Network Registry
+
+- Unified blockchain network registry.
+- Supported network identifiers and chain IDs.
+- Network configuration separated from security logic.
+- Network identity validation.
+
+### RC2.2 — Shared EVM RPC Adapter
+
+- Reusable read-only EVM RPC adapter.
+- Standardized blockchain connectivity.
+- RPC health and chain-ID verification.
+- Normalized network responses.
+
+### RC2.3 — Base Integration
+
+- Base Sepolia support.
+- Network verification.
+- Read-only wallet and transaction inspection.
+
+### RC2.4 — Ethereum Integration
+
+- Ethereum Sepolia support.
+- Shared EVM transaction inspection.
+
+### RC2.5 — Arbitrum and Polygon
+
+Planned networks:
+
+- Arbitrum Sepolia.
+- Polygon Amoy.
+
+### RC2.6 — Unified Multi-Chain Dashboard
+
+- Network selection.
+- Cross-network wallet inspection.
+- Consistent security reports.
+- Network-specific verification status.
+
+### RC2.7 — Integration and Security Testing
+
+- Network registry tests.
+- RPC failure and timeout tests.
+- Chain-ID mismatch tests.
+- Cross-network regression tests.
+- Security boundary validation.
+
+**Note:** These are roadmap targets, not completed integrations.
+
+---
+
+## 11. Long-Term Development Priorities
 
 1. Expand multi-chain transaction inspection.
 2. Improve wallet and application security.
@@ -242,17 +361,17 @@ Key development priorities include:
 
 ---
 
-## 10. Contributing
+## 12. Contributing
 
 AgentGuardAI is under active development.
 
 Technical feedback, security research, integration proposals, and contributions are welcome.
 
-Contributors should preserve the existing security boundaries. Authentication, wallet authorization, nonce protection, session binding, and approval controls must not be weakened.
+Contributors should preserve existing security boundaries, including authentication, wallet authorization, nonce protection, session binding, and approval controls.
 
 ---
 
-## 11. Project Vision
+## 13. Project Vision
 
 We believe transaction security should not be an afterthought.
 
@@ -264,7 +383,7 @@ AgentGuardAI is being built toward a future where wallets, applications, develop
 
 ---
 
-## 12. License
+## 14. License
 
 AgentGuardAI is released under the MIT License.
 
