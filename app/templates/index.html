@@ -1,10 +1,49 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AgentGuardAI | Security Infrastructure</title>
-    <link rel="stylesheet" href="/static/styles.css?v=20261126-v84-slower-carousel">
+    <link rel="stylesheet" href="/static/styles.css?v=20261206-mobile-refresh1">
+<style>
+.sidebar-account-access {
+    margin: 18px 12px 14px;
+    padding: 14px 12px;
+    border: 1px solid rgba(70,190,170,.22);
+    border-radius: 14px;
+    background: rgba(8,28,36,.72);
+}
+.sidebar-account-heading {
+    display: block;
+    margin-bottom: 10px;
+    color: #56d9bd;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+}
+.sidebar-account-access .ag-v15-access-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    width: 100%;
+}
+.sidebar-account-access .ag-v15-header-button,
+.sidebar-account-access .ag-v15-wallet-indicator {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+    text-align: center;
+}
+.sidebar-account-access .ag-v15-wallet-indicator {
+    display: flex;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+</style>
 </head>
 
 <body>
@@ -100,6 +139,18 @@
     </details>
 
 </nav>
+<details class="sidebar-account-access">
+    <summary class="sidebar-account-heading">
+        <span>ACCOUNT &amp; WALLET</span>
+        <span class="account-wallet-chevron" aria-hidden="true">⌄</span>
+    </summary>
+
+    <div class="ag-v15-access-actions" role="group" aria-label="Account and wallet access">
+        <a class="ag-v15-header-button ag-v15-account-button" href="#account-settings" id="agV15AccountLink">Log in / Sign up</a>
+        <button class="ag-v15-header-button ag-v15-wallet-button" type="button" id="agV15WalletConnect">Connect Wallet</button>
+        <span class="ag-v15-wallet-indicator" id="agV15WalletIndicator" aria-live="polite">Wallet not connected</span>
+    </div>
+</details>
 
             <div class="sidebar-footer" id="sidebarEngineStatus" aria-live="polite">
     <span class="status-dot status-checking" id="sidebarEngineStatusDot"></span>
@@ -121,11 +172,7 @@
                         <span class="status-dot status-checking" id="systemStatusDot"></span>
                         <span id="systemStatusText">Checking...</span>
                     </div>
-                    <div class="ag-v15-access-actions" role="group" aria-label="Account and wallet access">
-                        <a class="ag-v15-header-button ag-v15-account-button" href="#account-settings" id="agV15AccountLink">Log in / Sign up</a>
-                        <button class="ag-v15-header-button ag-v15-wallet-button" type="button" id="agV15WalletConnect">Connect Wallet</button>
-                        <span class="ag-v15-wallet-indicator" id="agV15WalletIndicator" aria-live="polite">Wallet not connected</span>
-                    </div>
+                    
                 </div>
             <!-- AGENTGUARDAI_V16_4_AI_WORDMARK_ACCENT -->
 <!-- AGENTGUARDAI_V16_6_CONTIGUOUS_WORDMARK_FIXED -->

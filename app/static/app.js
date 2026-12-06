@@ -1,4 +1,4 @@
-﻿const form = document.getElementById("transaction-form");
+const form = document.getElementById("transaction-form");
 const button = document.getElementById("evaluate-button");
 const loading = document.getElementById("loading");
 const results = document.getElementById("results");
@@ -752,60 +752,58 @@ if (activityNext) {
 
 
 
-// AGENTGUARD RESPONSIVE NAVIGATION
-const menuToggle = document.getElementById("mobileMenuToggle");
-const sidebarBackdrop = document.getElementById("sidebarBackdrop");
-const sidebarLinks = document.querySelectorAll("#mainSidebar nav a");
+// AGENTGUARD MOBILE NAVIGATION — robust delegated controls
+(() => {
+    const toggle = document.getElementById("mobileMenuToggle");
+    const sidebar = document.getElementById("mainSidebar");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    if (!toggle || !sidebar) return;
 
-function closeMobileMenu() {
-    document.body.classList.remove("nav-open");
+    const isMobile = () => window.matchMedia("(max-width: 900px)").matches;
+    const setOpen = (open) => {
+        document.body.classList.toggle("nav-open", Boolean(open) && isMobile());
+        const expanded = document.body.classList.contains("nav-open");
+        toggle.setAttribute("aria-expanded", String(expanded));
+        toggle.setAttribute("aria-label", expanded ? "Close navigation menu" : "Open navigation menu");
+        if (backdrop) backdrop.setAttribute("aria-hidden", String(!expanded));
+    };
 
-    if (menuToggle) {
-        menuToggle.setAttribute("aria-expanded", "false");
-        menuToggle.setAttribute("aria-label", "Open navigation menu");
-    }
-}
-
-if (menuToggle) {
-    menuToggle.addEventListener("click", () => {
-        const isOpen = document.body.classList.toggle("nav-open");
-
-        menuToggle.setAttribute("aria-expanded", String(isOpen));
-        menuToggle.setAttribute(
-            "aria-label",
-            isOpen ? "Close navigation menu" : "Open navigation menu"
-        );
+    toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        setOpen(!document.body.classList.contains("nav-open"));
     });
-}
+    backdrop?.addEventListener("click", () => setOpen(false));
 
-if (sidebarBackdrop) {
-    sidebarBackdrop.addEventListener("click", closeMobileMenu);
-}
-
-function updateActiveSidebarLink() {
-    const currentHash = window.location.hash || "#dashboard";
-
-    sidebarLinks.forEach(link => {
-        link.classList.toggle("active", link.getAttribute("href") === currentHash);
+    // Delegation also covers links inside expandable navigation groups.
+    sidebar.addEventListener("click", (event) => {
+        const link = event.target.closest("a[href^='#']");
+        if (!link) return;
+        const targetId = decodeURIComponent(link.getAttribute("href").slice(1));
+        const target = document.getElementById(targetId);
+        if (!target) return;
+        sidebar.querySelectorAll("nav a.active").forEach(item => item.classList.remove("active"));
+        link.classList.add("active");
+        const group = link.closest("details.nav-group");
+        if (group) group.open = true;
+        setOpen(false);
+        // Native hash navigation remains enabled; this just closes the drawer.
     });
 
-    const activeLink = document.querySelector("#mainSidebar nav a.active");
-    const activeGroup = activeLink?.closest("details.nav-group");
-
-    if (activeGroup) {
-        activeGroup.open = true;
-    }
-}
-
-sidebarLinks.forEach(link => {
-    link.addEventListener("click", () => {
-        closeMobileMenu();
-        updateActiveSidebarLink();
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") setOpen(false);
     });
-});
-
-window.addEventListener("hashchange", updateActiveSidebarLink);
-updateActiveSidebarLink();
+    window.addEventListener("resize", () => { if (!isMobile()) setOpen(false); });
+    window.addEventListener("hashchange", () => {
+        const hash = window.location.hash || "#dashboard";
+        sidebar.querySelectorAll("nav a").forEach(link => {
+            link.classList.toggle("active", link.getAttribute("href") === hash);
+            if (link.classList.contains("active")) {
+                const group = link.closest("details.nav-group");
+                if (group) group.open = true;
+            }
+        });
+    });
+})();
 
 document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
@@ -5657,12 +5655,25 @@ loadDeveloperAnalytics();
     }
 
     const syncWalletLabel = () => {
-        if (!walletIndicator) return;
-        const text = walletAccount ? walletAccount.textContent.trim() : "";
-        const connected = text && !/no wallet connected/i.test(text);
-        walletIndicator.textContent = connected ? text : "Wallet not connected";
-        if (walletButton) walletButton.textContent = connected ? "Wallet Connected" : "Connect Wallet";
-        if (walletButton) walletButton.setAttribute("aria-label", connected ? "Wallet connected. Open wallet authorization section" : "Connect EVM wallet");
+        const label = walletAccount ? walletAccount.textContent.trim() : "";
+        const labelMatch = label.match(/0x[a-fA-F0-9]{6,}/);
+        const providerAddress = window.ethereum?.selectedAddress || "";
+        const address = labelMatch?.[0] ||
+            (/^0x[a-fA-F0-9]{6,}$/i.test(providerAddress) ? providerAddress : "");
+
+        const connected = Boolean(address);
+        const display = connected
+            ? (labelMatch ? label : `${address.slice(0, 6)}…${address.slice(-4)}`)
+            : "Wallet not connected";
+
+        if (walletIndicator) walletIndicator.textContent = display;
+        if (walletButton) {
+            walletButton.textContent = connected ? "Wallet Connected" : "Connect Wallet";
+            walletButton.setAttribute(
+                "aria-label",
+                connected ? "Wallet connected. Open wallet authorization section" : "Connect EVM wallet"
+            );
+        }
     };
 
     if (walletButton && existingWalletButton) {
@@ -5755,20 +5766,22 @@ loadDeveloperAnalytics();
 
     const detectWallet = () => {
         const label = walletAccount ? walletAccount.textContent.trim() : "";
-        const hasAddress = /0x[a-fA-F0-9]{6,}/.test(label);
-        const providerHasAccount = Boolean(
-            window.ethereum &&
-            Array.isArray(window.ethereum.selectedAddress ? [window.ethereum.selectedAddress] : []) &&
-            /^0x[a-fA-F0-9]{6,}$/i.test(window.ethereum.selectedAddress || "")
-        );
-        walletConnected = hasAddress || providerHasAccount;
+        const labelMatch = label.match(/0x[a-fA-F0-9]{6,}/);
+        const providerAddress = window.ethereum?.selectedAddress || "";
+        const address = labelMatch?.[0] ||
+            (/^0x[a-fA-F0-9]{6,}$/i.test(providerAddress) ? providerAddress : "");
+
+        walletConnected = Boolean(address);
+
         if (walletIndicator) {
             walletIndicator.hidden = false;
-            if (!walletConnected) walletIndicator.textContent = "Wallet not connected";
+            walletIndicator.textContent = walletConnected
+                ? (labelMatch ? label : `${address.slice(0, 6)}…${address.slice(-4)}`)
+                : "Wallet not connected";
         }
+
         walletButton.hidden = walletConnected;
-        if (!walletConnected) walletButton.textContent = "Connect Wallet";
-        else walletButton.textContent = "Wallet Connected";
+        walletButton.textContent = walletConnected ? "Wallet Connected" : "Connect Wallet";
     };
 
     const applyHeaderState = () => {
