@@ -3184,6 +3184,101 @@ class SQLiteTransactionTracker:
             ]
         }
 
+    # ==========================================
+    # PLATFORM ADMIN ANALYTICS (READ ONLY)
+    # ==========================================
+
+    def get_platform_admin_overview(self, current_time, days=30):
+        """Return aggregate platform metrics without exposing user PII."""
+        if type(current_time) is not int or current_time <= 0:
+            raise ValueError("Invalid current timestamp")
+        if type(days) is not int or not 1 <= days <= 90:
+            raise ValueError("Days must be between 1 and 90")
+
+        start_time = current_time - (days * 86400)
+        with closing(self._connect()) as connection:
+            user_counts = connection.execute("""
+                SELECT
+                    COUNT(*) AS total_users,
+                    COALESCE(SUM(CASE WHEN email_verified = 1 THEN 1 ELSE 0 END), 0) AS verified_users,
+                    COALESCE(SUM(CASE WHEN email_verified = 0 THEN 1 ELSE 0 END), 0) AS unverified_users,
+                    COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS new_users_period
+                FROM users
+            """, (start_time,)).fetchone()
+
+            session_counts = connection.execute("""
+                SELECT
+                    COUNT(*) AS active_sessions,
+                    COUNT(DISTINCT user_id) AS users_with_active_sessions
+                FROM user_sessions
+                WHERE revoked_at IS NULL AND expires_at > ?
+            """, (current_time,)).fetchone()
+
+            api_counts = connection.execute("""
+                SELECT
+                    COUNT(*) AS total_api_events,
+                    COALESCE(SUM(CASE WHEN event_type = 'INSPECTION' THEN 1 ELSE 0 END), 0) AS inspections,
+                    COALESCE(SUM(CASE WHEN event_type = 'RATE_LIMIT' THEN 1 ELSE 0 END), 0) AS rate_limit_events,
+                    COALESCE(SUM(CASE WHEN gateway_status = 'PERMITTED' THEN 1 ELSE 0 END), 0) AS permitted,
+                    COALESCE(SUM(CASE WHEN gateway_status = 'APPROVAL_REQUIRED' THEN 1 ELSE 0 END), 0) AS approval_required,
+                    COALESCE(SUM(CASE WHEN gateway_status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejected
+                FROM developer_api_events
+                WHERE created_at >= ?
+            """, (start_time,)).fetchone()
+
+            key_counts = connection.execute("""
+                SELECT
+                    COUNT(*) AS total_api_keys,
+                    COALESCE(SUM(CASE WHEN revoked_at IS NULL THEN 1 ELSE 0 END), 0) AS active_api_keys
+                FROM developer_api_keys
+            """).fetchone()
+
+            # Admin analytics must be read-only: do not invoke the lazy schema
+            # migration helper from a dashboard request. If this optional table
+            # or its timestamp column is absent, report zero assessments.
+            assessment_table_exists = connection.execute("""
+                SELECT 1 FROM sqlite_master
+                WHERE type = 'table' AND name = 'transaction_assessments'
+                LIMIT 1
+            """).fetchone() is not None
+            assessment_columns = (
+                {
+                    row[1] for row in connection.execute(
+                        "PRAGMA table_info(transaction_assessments)"
+                    ).fetchall()
+                }
+                if assessment_table_exists else set()
+            )
+            if assessment_table_exists and "assessed_at" in assessment_columns:
+                assessment_count = connection.execute("""
+                    SELECT COUNT(*) FROM transaction_assessments WHERE
+                        (typeof(assessed_at) = 'integer' AND assessed_at >= ?) OR
+                        (typeof(assessed_at) != 'integer' AND assessed_at >= datetime(?, 'unixepoch'))
+                """, (start_time, start_time)).fetchone()[0]
+            else:
+                assessment_count = 0
+
+            registration_rows = connection.execute("""
+                SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS registrations
+                FROM users
+                WHERE created_at >= ?
+                GROUP BY date(created_at, 'unixepoch')
+                ORDER BY day ASC
+            """, (start_time,)).fetchall()
+
+        return {
+            "generated_at": current_time,
+            "period_days": days,
+            "users": dict(zip(("total", "verified", "unverified", "new_in_period"), user_counts)),
+            "sessions": dict(zip(("active", "users_with_active_sessions"), session_counts)),
+            "developer_api": dict(zip(("events", "inspections", "rate_limits", "permitted", "approval_required", "rejected"), api_counts)),
+            "api_keys": dict(zip(("total", "active"), key_counts)),
+            "transaction_assessments_in_period": assessment_count,
+            "registrations_by_day": [
+                {"date": row[0], "registrations": row[1]} for row in registration_rows
+            ],
+        }
+
     def revoke_developer_api_key(self, user_id, key_id, revoked_at):
         if type(user_id) is not int or user_id <= 0:
             raise ValueError("Invalid user ID")

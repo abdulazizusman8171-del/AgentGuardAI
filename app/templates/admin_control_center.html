@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>AgentGuardAI | Admin Control Center</title>
+  <style>
+    :root{color-scheme:dark;--bg:#07151c;--panel:#102630;--line:#23414b;--text:#e8f4f4;--muted:#91a9ad;--accent:#56d9bd;--danger:#ff8b8b}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#12343b 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
+    main{width:min(1180px,calc(100% - 32px));margin:38px auto 64px}.top{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:28px}.eyebrow{color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.18em}.title{margin:5px 0;font-size:clamp(25px,4vw,38px)}.sub{margin:0;color:var(--muted)}
+    .badge{border:1px solid #35635e;color:var(--accent);padding:7px 11px;border-radius:999px;font-size:12px;white-space:nowrap}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card,.panel{background:linear-gradient(145deg,rgba(18,43,53,.96),rgba(10,29,37,.96));border:1px solid var(--line);border-radius:16px;padding:19px;box-shadow:0 12px 32px #0002}.label{color:var(--muted);font-size:12px}.value{font-size:32px;font-weight:750;margin-top:8px;letter-spacing:-.04em}.hint{font-size:12px;color:var(--muted);margin-top:4px}.sections{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:14px}.panel h2{font-size:16px;margin:0 0 16px}.rows{display:grid;gap:12px}.row{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #ffffff12;padding-bottom:10px}.row:last-child{border:0;padding:0}.row span:first-child{color:var(--muted)}.row strong{font-variant-numeric:tabular-nums}.bars{display:grid;gap:10px}.bar-row{display:grid;grid-template-columns:100px 1fr 35px;gap:10px;align-items:center;font-size:12px;color:var(--muted)}.bar{height:9px;border-radius:20px;background:#1c3943;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:20px;width:0}.footer{display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--muted);font-size:12px;margin-top:18px}.error{color:var(--danger)}button{border:1px solid #35635e;background:#123b3b;color:var(--accent);border-radius:9px;padding:9px 13px;cursor:pointer;font-weight:700}
+    @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sections{grid-template-columns:1fr}}@media(max-width:480px){main{width:min(100% - 22px,1180px);margin-top:22px}.top{align-items:flex-start;flex-direction:column}.grid{gap:9px}.card{padding:14px}.value{font-size:27px}.bar-row{grid-template-columns:82px 1fr 25px}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div><div class="eyebrow">AGENTGUARD AI · RESTRICTED</div><h1 class="title">Admin Control Center</h1><p class="sub">Private, aggregate platform analytics. No individual user records are displayed.</p></div>
+    <div class="badge">● ADMIN SESSION</div>
+  </header>
+  <section class="grid" aria-label="Platform overview">
+    <article class="card"><div class="label">Registered users</div><div class="value" id="users-total">—</div><div class="hint" id="users-new">Loading period growth…</div></article>
+    <article class="card"><div class="label">Verified users</div><div class="value" id="users-verified">—</div><div class="hint" id="users-unverified">Unverified: —</div></article>
+    <article class="card"><div class="label">Active sessions</div><div class="value" id="sessions-active">—</div><div class="hint" id="sessions-users">Across — users</div></article>
+    <article class="card"><div class="label">API inspections</div><div class="value" id="api-inspections">—</div><div class="hint" id="api-period">Last 30 days</div></article>
+  </section>
+  <section class="sections">
+    <article class="panel"><h2>Developer API activity</h2><div class="rows">
+      <div class="row"><span>Total API events</span><strong id="api-events">—</strong></div>
+      <div class="row"><span>Permitted</span><strong id="api-permitted">—</strong></div>
+      <div class="row"><span>Approval required</span><strong id="api-approval">—</strong></div>
+      <div class="row"><span>Rejected</span><strong id="api-rejected">—</strong></div>
+      <div class="row"><span>Rate-limit events</span><strong id="api-limits">—</strong></div>
+      <div class="row"><span>Transaction assessments</span><strong id="assessments">—</strong></div>
+    </div></article>
+    <article class="panel"><h2>Account growth · selected period</h2><div class="bars" id="growth-bars"><span class="hint">Loading registrations…</span></div></article>
+  </section>
+  <div class="footer"><span id="updated">Loading secure analytics…</span><button type="button" id="refresh">Refresh data</button></div>
+  <p class="hint error" id="error" role="status" aria-live="polite"></p>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const fmt = value => Number(value || 0).toLocaleString();
+  async function load(){
+    $('error').textContent=''; $('updated').textContent='Refreshing…';
+    try {
+      const response = await fetch('/admin/api/overview?days=30',{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+      if(response.status===401){$('error').textContent='Your admin session has expired. Sign in again.';return;}
+      if(response.status===403){$('error').textContent='This account is not authorized for platform administration.';return;}
+      if(!response.ok) throw new Error('Analytics request failed ('+response.status+').');
+      const d=await response.json(),u=d.users,s=d.sessions,a=d.developer_api,k=d.api_keys;
+      $('users-total').textContent=fmt(u.total);$('users-verified').textContent=fmt(u.verified);$('users-unverified').textContent='Unverified: '+fmt(u.unverified);
+      $('users-new').textContent='+'+fmt(u.new_in_period)+' in the last '+d.period_days+' days';
+      $('sessions-active').textContent=fmt(s.active);$('sessions-users').textContent='Across '+fmt(s.users_with_active_sessions)+' users';
+      $('api-inspections').textContent=fmt(a.inspections);$('api-period').textContent='Last '+d.period_days+' days';
+      $('api-events').textContent=fmt(a.events);$('api-permitted').textContent=fmt(a.permitted);$('api-approval').textContent=fmt(a.approval_required);$('api-rejected').textContent=fmt(a.rejected);$('api-limits').textContent=fmt(a.rate_limits);$('assessments').textContent=fmt(d.transaction_assessments_in_period);
+      const bars=$('growth-bars');bars.innerHTML='';const rows=d.registrations_by_day||[];const max=Math.max(1,...rows.map(x=>x.registrations));
+      if(!rows.length){bars.textContent='No registrations recorded in this period.';} else rows.slice(-14).forEach(item=>{const row=document.createElement('div');row.className='bar-row';const date=document.createElement('span');date.textContent=item.date;const track=document.createElement('div');track.className='bar';const fill=document.createElement('i');fill.style.width=(item.registrations/max*100)+'%';track.appendChild(fill);const count=document.createElement('strong');count.textContent=fmt(item.registrations);row.append(date,track,count);bars.appendChild(row);});
+      $('updated').textContent='Updated '+new Date(d.generated_at*1000).toLocaleString()+' · '+fmt(k.active)+' active API keys of '+fmt(k.total);
+    } catch(error){$('error').textContent=error.message||'Unable to load analytics.';$('updated').textContent='Data unavailable';}
+  }
+  $('refresh').addEventListener('click',load);load();
+})();
+</script>
+</body>
+</html>

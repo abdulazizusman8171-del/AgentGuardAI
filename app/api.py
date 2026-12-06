@@ -1114,6 +1114,57 @@ def get_optional_authenticated_user(request: Request):
         raise
 
 
+# ==========================================
+# PRIVATE PLATFORM ADMIN CONTROL CENTER
+# ==========================================
+
+def get_platform_admin_user(request: Request):
+    """Require an authenticated, verified user explicitly allowlisted as admin."""
+    user = get_authenticated_user(request)
+    allowed_emails = {
+        item.strip().lower()
+        for item in os.getenv("AGENTGUARD_ADMIN_EMAILS", "").split(",")
+        if item.strip()
+    }
+
+    # Fail closed: with no allowlist configured, nobody receives admin access.
+    if not allowed_emails or user.get("email", "").strip().lower() not in allowed_emails:
+        raise HTTPException(status_code=403, detail="Platform administrator access required.")
+    return user
+
+
+@app.get("/admin/control-center", include_in_schema=False)
+def admin_control_center(request: Request):
+    get_platform_admin_user(request)
+    response = templates.TemplateResponse(
+        request=request,
+        name="admin_control_center.html",
+        context={}
+    )
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+    response.headers["Pragma"] = "no-cache"
+    return response
+
+
+@app.get("/admin/api/overview")
+def admin_platform_overview(request: Request, days: int = Query(default=30, ge=1, le=90)):
+    get_platform_admin_user(request)
+    try:
+        overview = tracker.get_platform_admin_overview(int(time.time()), days=days)
+    except (ValueError, TypeError):
+        logger.exception("Unable to generate platform admin analytics")
+        raise HTTPException(status_code=500, detail="Unable to load platform analytics.")
+
+    return JSONResponse(
+        content=overview,
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, private",
+            "Pragma": "no-cache",
+            "X-Content-Type-Options": "nosniff",
+        }
+    )
+
+
 def require_organization_access(
     request: Request,
     organization_id: int,
