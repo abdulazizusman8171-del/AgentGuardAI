@@ -1,4 +1,4 @@
-﻿import os
+import os
 from app.wallet_behavior_analyzer import analyze_wallet_behavior
 import logging
 import hmac
@@ -21,13 +21,16 @@ from app.storage import SQLiteTransactionTracker
 from app.workflow import TransactionWorkflow
 from app.agent_gateway import AgentSecurityGateway
 from app.approval import ApprovalManager
+from app.authorization import WalletAuthorization, AuthorizationError
 from app.near_client import NearRPCClient, NearRPCError
 from app.near_transaction_analyzer import analyze_near_transaction
 from app.access_key_analyzer import analyze_access_key
 from app.near_market import NearMarketClient, NearMarketError
 from app.auth import hash_password, verify_password, generate_session_token, hash_token, generate_approval_key, verify_approval_key
-from app.auth_models import RegistrationRequest, EmailVerificationRequest, LoginRequest, ApprovalKeyRecoveryRequest
+from app.auth_models import RegistrationRequest, EmailVerificationRequest, LoginRequest, ApprovalKeyRecoveryRequest, OrganizationCreateRequest, OrganizationInvitationRequest, OrganizationInvitationAcceptRequest
 from app.email_service import send_verification_email, send_approval_key_recovery_email, send_password_reset_email
+from app.bnb_v7 import router as bnb_v7_router
+
 from app.final_security import (
     enforce_login_rate_limit,
     record_login_failure,
@@ -132,6 +135,8 @@ app = FastAPI(
     version="0.3.0"
 )
 
+app.include_router(bnb_v7_router)
+
 app.add_middleware(GatewayRequestSizeLimitMiddleware)
 
 tracker = SQLiteTransactionTracker()
@@ -140,6 +145,8 @@ approval_manager = ApprovalManager(
     storage=tracker,
     approval_lifetime=300
 )
+
+wallet_authorization = WalletAuthorization(storage=tracker, lifetime=300)
 
 BLOCKED_RECIPIENTS = [
     address.strip()
@@ -268,11 +275,35 @@ def verify_email(payload: EmailVerificationRequest):
 
 @app.get("/", include_in_schema=False)
 def dashboard(request: Request):
-    return templates.TemplateResponse(
+    csrf_token = request.cookies.get("agentguard_csrf")
+
+    if not csrf_token:
+        csrf_token = new_csrf_token()
+
+    secure_setting = os.getenv("AGENTGUARD_COOKIE_SECURE")
+    secure_cookie = (
+        secure_setting.lower() == "true"
+        if secure_setting is not None
+        else request.url.scheme == "https"
+    )
+
+    page = templates.TemplateResponse(
         request=request,
         name="index.html",
         context={}
     )
+
+    page.set_cookie(
+        key="agentguard_csrf",
+        value=csrf_token,
+        max_age=SESSION_DURATION_SECONDS,
+        httponly=False,
+        secure=secure_cookie,
+        samesite="lax",
+        path="/"
+    )
+
+    return page
 
 @app.get("/health")
 def health_check():
@@ -661,7 +692,11 @@ def inspect_agent_transaction(
 
 
 @app.post("/intelligence")
-def security_intelligence(payload: dict[str, Any]):
+def security_intelligence(payload: dict[str, Any], request: Request):
+    # Public inspections remain available. When a valid session is present,
+    # attribute the assessment to that account; anonymous records stay ownerless.
+    owner_user_id = get_optional_authenticated_user(request)
+    owner_user_id = owner_user_id["id"] if owner_user_id else None
 
     try:
         security_report = evaluate_transaction(
@@ -670,10 +705,18 @@ def security_intelligence(payload: dict[str, Any]):
             blocked_recipients=BLOCKED_RECIPIENTS
         )
 
+        # evaluate_transaction already performs the wallet-bound BNB V7
+        # preflight. Reuse that result instead of making a second RPC call
+        # without the sender wallet (which would fail closed incorrectly).
+        bnb_preflight = security_report.get("bnb_v7")
+        if bnb_preflight is not None:
+            security_report["bnb_v7_preflight"] = bnb_preflight
+
         tracker.record_transaction_assessment(
             payload,
             security_report,
-            execution_status="NOT_EXECUTED"
+            execution_status="NOT_EXECUTED",
+            owner_user_id=owner_user_id
         )
 
         intelligence = generate_security_insights(
@@ -683,7 +726,8 @@ def security_intelligence(payload: dict[str, Any]):
         return {
             "success": True,
             "security_report": security_report,
-            "intelligence": intelligence
+            "intelligence": intelligence,
+            "bnb_v7_preflight": bnb_preflight
         }
 
     except ValueError as error:
@@ -693,14 +737,64 @@ def security_intelligence(payload: dict[str, Any]):
         )
 
 
+def _resolve_transaction_explorer(network, chain_id, transaction_hash):
+    """Return an explorer URL only for recognised networks and valid hashes."""
+    import re
+
+    if not isinstance(transaction_hash, str):
+        return None
+
+    tx_hash = transaction_hash.strip()
+
+    if re.fullmatch(r"0x[a-fA-F0-9]{64}", tx_hash):
+        explorers = {
+            1: "https://etherscan.io/tx/",
+            11155111: "https://sepolia.etherscan.io/tx/",
+            56: "https://bscscan.com/tx/",
+            97: "https://testnet.bscscan.com/tx/",
+            137: "https://polygonscan.com/tx/",
+            80002: "https://amoy.polygonscan.com/tx/",
+            42161: "https://arbiscan.io/tx/",
+            421614: "https://sepolia.arbiscan.io/tx/",
+            10: "https://optimistic.etherscan.io/tx/",
+            11155420: "https://sepolia-optimism.etherscan.io/tx/",
+            8453: "https://basescan.org/tx/",
+            84532: "https://sepolia.basescan.org/tx/",
+            43114: "https://snowtrace.io/tx/",
+            43113: "https://testnet.snowtrace.io/tx/",
+        }
+        base = explorers.get(chain_id)
+        return base + tx_hash if base else None
+
+    if re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,64}", tx_hash):
+        normalized = str(network or "").strip().lower()
+        if normalized in ("near", "near-mainnet", "near mainnet"):
+            return "https://nearblocks.io/txns/" + tx_hash
+        if normalized in ("near-testnet", "near testnet"):
+            return "https://testnet.nearblocks.io/txns/" + tx_hash
+
+    return None
+
+
 @app.get("/transactions/history")
 def transaction_history(
+    request: Request,
     limit: int = Query(default=50, ge=1, le=200)
 ):
+    # History is private and must never expose ownerless/public assessments.
+    user = get_authenticated_user(request)
     try:
         transactions = tracker.get_assessment_history(
+            owner_user_id=user["id"],
             limit=limit
         )
+
+        for item in transactions:
+            item["explorer_url"] = _resolve_transaction_explorer(
+                item.get("network"),
+                item.get("chain_id"),
+                item.get("transaction_hash")
+            )
 
         return {
             "success": True,
@@ -729,12 +823,19 @@ def list_approvals(request: Request, status: str | None = None, limit: int = Que
 def create_approval(payload: dict[str, Any], request: Request):
     security_report = evaluate_transaction(payload, transaction_tracker=tracker, blocked_recipients=BLOCKED_RECIPIENTS)
     if security_report["decision"] != "REQUIRE_CONFIRMATION":
-        tracker.record_transaction_assessment(payload, security_report, execution_status="NOT_EXECUTED")
+        optional_user = get_optional_authenticated_user(request)
+        tracker.record_transaction_assessment(
+            payload, security_report, execution_status="NOT_EXECUTED",
+            owner_user_id=optional_user["id"] if optional_user else None
+        )
         return {"approval_required": False, "security_report": security_report, "message": "This transaction does not require approval."}
     user = get_authenticated_user(request)
     require_csrf(request)
     approval = approval_manager.create_approval(payload, owner_user_id=user["id"])
-    tracker.record_transaction_assessment(payload, security_report, execution_status="AWAITING_CONFIRMATION")
+    tracker.record_transaction_assessment(
+        payload, security_report, execution_status="AWAITING_CONFIRMATION",
+        owner_user_id=user["id"]
+    )
     return {"approval_required": True, "security_report": security_report, "approval": approval}
 
 
@@ -746,6 +847,25 @@ def approve_transaction(approval_id: str, payload: dict[str, Any], request: Requ
     try:
         return approval_manager.approve_transaction(approval_id, payload, owner_user_id=user["id"])
     except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@app.post("/authorization/nonce")
+def create_wallet_authorization_nonce(payload: dict[str, Any], request: Request):
+    """Issue a short-lived EIP-712 intent for the authenticated wallet to sign."""
+    user = get_authenticated_user(request)
+    require_csrf(request)
+    try:
+        transaction = payload.get("transaction")
+        wallet_address = payload.get("wallet_address")
+        chain_id = payload.get("chain_id", 97)
+        if type(chain_id) is not int:
+            raise AuthorizationError("chain_id must be an integer")
+        return wallet_authorization.issue(
+            transaction=transaction, wallet_address=wallet_address,
+            user_id=user["id"], session_id=user["_session_id"], chain_id=chain_id
+        )
+    except AuthorizationError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
 
@@ -762,15 +882,39 @@ def process_transaction(payload: dict[str, Any], request: Request):
             )
 
         approval_id = transaction.pop("approval_id", None)
-
-        simulated_success = transaction.pop(
-            "simulated_success", True
-        )
+        wallet_auth = transaction.pop("wallet_authorization", None)
+        simulated_success = transaction.pop("simulated_success", True)
 
         if type(simulated_success) is not bool:
-            raise ValueError(
-                "Execution result must be True or False"
-            )
+            raise ValueError("Execution result must be True or False")
+
+        is_bnb_transaction = str(transaction.get("network", "")).strip().lower() == "bnb"
+        user = get_optional_authenticated_user(request)
+        verified_wallet_authorization = None
+        verified_chain_id = None
+
+        # Verify the wallet signature without consuming its one-time nonce.
+        if is_bnb_transaction:
+            user = get_authenticated_user(request)
+            require_csrf(request)
+            if not isinstance(wallet_auth, dict):
+                raise HTTPException(
+                    status_code=401,
+                    detail="Cryptographic wallet authorization is required for BNB transactions."
+                )
+            try:
+                verified_wallet_authorization = wallet_authorization.verify_signature(
+                    transaction=transaction,
+                    wallet_address=transaction.get("wallet_address"),
+                    user_id=user["id"],
+                    nonce=wallet_auth.get("nonce"),
+                    expires_at=wallet_auth.get("expires_at"),
+                    signature=wallet_auth.get("signature"),
+                    chain_id=wallet_auth.get("chain_id", 97),
+                )
+                verified_chain_id = verified_wallet_authorization["chain_id"]
+            except AuthorizationError as error:
+                raise HTTPException(status_code=401, detail=str(error))
 
         security_report = evaluate_transaction(
             transaction,
@@ -779,66 +923,113 @@ def process_transaction(payload: dict[str, Any], request: Request):
         )
 
         confirmed = False
+        requires_approval = security_report["decision"] == "REQUIRE_CONFIRMATION"
 
-        if security_report["decision"] == "REQUIRE_CONFIRMATION":
-            user = get_authenticated_user(request)
+        if requires_approval:
+            if user is None:
+                user = get_authenticated_user(request)
             require_csrf(request)
             require_personal_approval_key(request, user)
             if not approval_id:
-                tracker.record_transaction_assessment(transaction, security_report, execution_status="APPROVAL_REQUIRED")
-                raise HTTPException(status_code=403, detail="An approval ID is required for confirmation-required transactions.")
-            else:
-                approval_result = approval_manager.consume_approval(
-                    approval_id,
-                    transaction,
-                    owner_user_id=user["id"]
+                tracker.record_transaction_assessment(
+                    transaction, security_report,
+                    execution_status="APPROVAL_REQUIRED",
+                    owner_user_id=user["id"] if user else None,
+            chain_id=verified_chain_id
+                )
+                raise HTTPException(
+                    status_code=403,
+                    detail="An approval ID is required for confirmation-required transactions."
                 )
 
-                if not approval_result["consumed"]:
-                    execution_result = {
-                        "status": "APPROVAL_REJECTED",
-                        "message": approval_result["message"]
-                    }
-
-                    tracker.record_transaction_assessment(
-                        transaction,
-                        security_report,
-                        execution_status="APPROVAL_REJECTED"
-                    )
-
-                    return {
-                        "security_report": security_report,
-                        "execution_result": execution_result
-                    }
-
-                confirmed = True
-
-                execution_result = workflow.executor.execute(
-                    transaction=transaction,
-                    security_report=security_report,
-                    confirmed=confirmed,
-                    simulated_success=simulated_success
-                )
-
-        else:
-
-            if approval_id is not None:
-                raise ValueError(
-                    "An approval ID was supplied for a transaction "
-                    "that does not require confirmation."
-                )
-
-            execution_result = workflow.executor.execute(
-                transaction=transaction,
-                security_report=security_report,
-                confirmed=False,
-                simulated_success=simulated_success
+        elif approval_id is not None:
+            raise ValueError(
+                "An approval ID was supplied for a transaction "
+                "that does not require confirmation."
             )
+
+        # For BNB, consume the wallet nonce and any required approval in one
+        # SQLite transaction. A missing/invalid approval leaves the nonce unused.
+        if is_bnb_transaction:
+            atomic_args = {
+                "nonce_hash": verified_wallet_authorization["nonce_hash"],
+                "user_id": user["id"],
+                "session_id": user["_session_id"],
+                "wallet_address": verified_wallet_authorization["wallet_address"],
+                "chain_id": verified_wallet_authorization["chain_id"],
+                "intent_hash": verified_wallet_authorization["intent_hash"],
+                "expires_at": verified_wallet_authorization["expires_at"],
+                "now": int(time.time()),
+            }
+            if requires_approval:
+                approval_json, approval_fingerprint = (
+                    approval_manager.fingerprint_transaction(transaction)
+                )
+                atomic_result = tracker.consume_wallet_authorization_and_approval(
+                    **atomic_args,
+                    approval_id=approval_id,
+                    approval_transaction_json=approval_json,
+                    approval_fingerprint=approval_fingerprint,
+                )
+            else:
+                atomic_result = tracker.consume_wallet_authorization_and_approval(
+                    **atomic_args
+                )
+
+            if not atomic_result["consumed"]:
+                reason = atomic_result["reason"]
+                if reason.startswith("Authorization nonce"):
+                    raise HTTPException(status_code=401, detail=reason)
+                tracker.record_transaction_assessment(
+                    transaction, security_report,
+                    execution_status="APPROVAL_REJECTED",
+                    owner_user_id=user["id"] if user else None,
+            chain_id=verified_chain_id
+                )
+                return {
+                    "security_report": security_report,
+                    "execution_result": {
+                        "status": "APPROVAL_REJECTED",
+                        "message": reason,
+                    },
+                }
+
+            confirmed = requires_approval
+
+        elif requires_approval:
+            # Preserve the existing approval workflow for non-BNB networks.
+            approval_result = approval_manager.consume_approval(
+                approval_id, transaction, owner_user_id=user["id"]
+            )
+            if not approval_result["consumed"]:
+                tracker.record_transaction_assessment(
+                    transaction, security_report,
+                    execution_status="APPROVAL_REJECTED",
+                    owner_user_id=user["id"] if user else None,
+            chain_id=verified_chain_id
+                )
+                return {
+                    "security_report": security_report,
+                    "execution_result": {
+                        "status": "APPROVAL_REJECTED",
+                        "message": approval_result["message"],
+                    },
+                }
+            confirmed = True
+
+        execution_result = workflow.executor.execute(
+            transaction=transaction,
+            security_report=security_report,
+            confirmed=confirmed,
+            simulated_success=simulated_success
+        )
 
         tracker.record_transaction_assessment(
             transaction,
             security_report,
-            execution_status=execution_result["status"]
+            execution_status=execution_result["status"],
+            owner_user_id=user["id"] if user else None,
+            chain_id=verified_chain_id
         )
 
         return {
@@ -847,10 +1038,7 @@ def process_transaction(payload: dict[str, Any], request: Request):
         }
 
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @app.get("/near/large-buys")
@@ -911,7 +1099,397 @@ def get_authenticated_user(request: Request):
     if not user or not user["email_verified"]:
         raise HTTPException(status_code=401, detail="Authentication required.")
 
+    # Keep the active session identity attached to the authenticated principal.
+    user["_session_id"] = session["id"]
     return user
+
+
+def get_optional_authenticated_user(request: Request):
+    """Return the verified session user, or None for anonymous/expired sessions."""
+    try:
+        return get_authenticated_user(request)
+    except HTTPException as error:
+        if error.status_code == 401:
+            return None
+        raise
+
+
+# ==========================================
+# PRIVATE PLATFORM ADMIN CONTROL CENTER
+# ==========================================
+
+def get_platform_admin_user(request: Request):
+    """Require an authenticated, verified user explicitly allowlisted as admin."""
+    user = get_authenticated_user(request)
+    allowed_emails = {
+        item.strip().lower()
+        for item in os.getenv("AGENTGUARD_ADMIN_EMAILS", "").split(",")
+        if item.strip()
+    }
+
+    # Fail closed: with no allowlist configured, nobody receives admin access.
+    if not allowed_emails or user.get("email", "").strip().lower() not in allowed_emails:
+        raise HTTPException(status_code=403, detail="Platform administrator access required.")
+    return user
+
+
+@app.get("/admin/control-center", include_in_schema=False)
+def admin_control_center(request: Request):
+    get_platform_admin_user(request)
+    response = templates.TemplateResponse(
+        request=request,
+        name="admin_control_center.html",
+        context={}
+    )
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+    response.headers["Pragma"] = "no-cache"
+    return response
+
+
+@app.get("/admin/api/overview")
+def admin_platform_overview(request: Request, days: int = Query(default=30, ge=1, le=90)):
+    get_platform_admin_user(request)
+    try:
+        overview = tracker.get_platform_admin_overview(int(time.time()), days=days)
+    except (ValueError, TypeError):
+        logger.exception("Unable to generate platform admin analytics")
+        raise HTTPException(status_code=500, detail="Unable to load platform analytics.")
+
+    return JSONResponse(
+        content=overview,
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, private",
+            "Pragma": "no-cache",
+            "X-Content-Type-Options": "nosniff",
+        }
+    )
+
+
+def require_organization_access(
+    request: Request,
+    organization_id: int,
+    allowed_roles=None
+):
+    """Authenticate a user and enforce active organization membership."""
+
+    user = get_authenticated_user(request)
+
+    if type(organization_id) is not int or organization_id <= 0:
+        raise HTTPException(
+            status_code=404,
+            detail="Organization not found."
+        )
+
+    access = tracker.get_organization_member_access(
+        organization_id,
+        user["id"]
+    )
+
+    if (
+        access is None
+        or access["organization_status"] != "ACTIVE"
+        or access["membership_status"] != "ACTIVE"
+    ):
+        raise HTTPException(
+            status_code=404,
+            detail="Organization not found."
+        )
+
+    if allowed_roles is not None:
+        if access["role"] not in allowed_roles:
+            raise HTTPException(
+                status_code=403,
+                detail="Insufficient organization permissions."
+            )
+
+    return {
+        "user": user,
+        "organization": access
+    }
+
+
+@app.post("/organizations", status_code=201)
+def create_organization_endpoint(
+    payload: OrganizationCreateRequest,
+    request: Request
+):
+    user = get_authenticated_user(request)
+    require_csrf(request)
+
+    current_time = int(time.time())
+
+    try:
+        organization_id = tracker.create_organization(
+            user["id"],
+            payload.name,
+            current_time
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    return {
+        "success": True,
+        "organization": {
+            "id": organization_id,
+            "name": payload.name.strip(),
+            "role": "OWNER",
+            "status": "ACTIVE",
+            "created_at": current_time
+        }
+    }
+
+
+@app.get("/organizations")
+def list_organizations_endpoint(request: Request):
+    user = get_authenticated_user(request)
+
+    organizations = tracker.get_user_organizations(user["id"])
+
+    return {
+        "success": True,
+        "organizations": organizations
+    }
+
+
+@app.get("/organizations/{organization_id}")
+def get_organization_details_endpoint(
+    organization_id: int,
+    request: Request
+):
+    access = require_organization_access(request, organization_id)
+
+    organization = tracker.get_organization_details(organization_id)
+
+    if organization is None:
+        raise HTTPException(status_code=404, detail="Organization not found")
+
+    return {
+        "success": True,
+        "organization": organization,
+        "membership": {
+            "user_id": access["user"]["id"],
+            "role": access["organization"]["role"]
+        }
+    }
+
+
+@app.get("/organizations/{organization_id}/members")
+def list_organization_members_endpoint(
+    organization_id: int,
+    request: Request
+):
+    require_organization_access(request, organization_id)
+
+    members = tracker.get_organization_members(organization_id)
+
+    return {
+        "success": True,
+        "organization_id": organization_id,
+        "members": members,
+        "count": len(members)
+    }
+
+
+@app.post("/organizations/{organization_id}/invitations", status_code=201)
+def create_organization_invitation_endpoint(
+    organization_id: int,
+    payload: OrganizationInvitationRequest,
+    request: Request
+):
+    access = require_organization_access(
+        request,
+        organization_id,
+        allowed_roles={"OWNER", "ADMINISTRATOR"}
+    )
+
+    require_csrf(request)
+
+    current_time = int(time.time())
+
+    try:
+        invitation = tracker.create_organization_invitation(
+            organization_id,
+            access["user"]["id"],
+            payload.email,
+            payload.role,
+            current_time,
+            payload.expires_in_seconds
+        )
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail=str(error))
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    return {
+        "success": True,
+        "invitation": invitation
+    }
+
+
+@app.post("/organizations/invitations/accept")
+def accept_organization_invitation_endpoint(
+    payload: OrganizationInvitationAcceptRequest,
+    request: Request
+):
+    user = get_authenticated_user(request)
+    require_csrf(request)
+
+    current_time = int(time.time())
+
+    try:
+        result = tracker.accept_organization_invitation(
+            user["id"],
+            payload.token,
+            current_time
+        )
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail=str(error))
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    return {
+        "success": True,
+        "membership": result
+    }
+
+
+@app.delete("/organizations/{organization_id}/invitations/{invitation_id}")
+def revoke_organization_invitation_endpoint(
+    organization_id: int,
+    invitation_id: int,
+    request: Request
+):
+    access = require_organization_access(
+        request,
+        organization_id,
+        allowed_roles={"OWNER", "ADMINISTRATOR"}
+    )
+
+    require_csrf(request)
+
+    try:
+        result = tracker.revoke_organization_invitation(
+            organization_id,
+            access["user"]["id"],
+            invitation_id,
+            int(time.time())
+        )
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail=str(error))
+    except ValueError as error:
+        message = str(error)
+        status_code = 404 if "does not exist" in message.lower() else 403
+        raise HTTPException(status_code=status_code, detail=message)
+
+    return {
+        "success": True,
+        "invitation": result
+    }
+
+
+
+@app.post("/organizations/{organization_id}/members/{member_user_id}/suspend")
+def suspend_organization_member_endpoint(
+    organization_id: int,
+    member_user_id: int,
+    request: Request
+):
+    access = require_organization_access(
+        request,
+        organization_id,
+        allowed_roles={"OWNER", "ADMINISTRATOR"}
+    )
+
+    require_csrf(request)
+
+    try:
+        result = tracker.suspend_organization_member(
+            organization_id,
+            access["user"]["id"],
+            member_user_id,
+            int(time.time())
+        )
+    except ValueError as error:
+        message = str(error)
+        status_code = (
+            404 if "does not exist" in message.lower() else 403
+        )
+        raise HTTPException(status_code=status_code, detail=message)
+
+    return {
+        "success": True,
+        "membership": result
+    }
+
+
+
+@app.post("/organizations/{organization_id}/members/{member_user_id}/restore")
+def restore_organization_member_endpoint(
+    organization_id: int,
+    member_user_id: int,
+    request: Request
+):
+    access = require_organization_access(
+        request,
+        organization_id,
+        allowed_roles={"OWNER", "ADMINISTRATOR"}
+    )
+
+    require_csrf(request)
+
+    try:
+        result = tracker.restore_organization_member(
+            organization_id,
+            access["user"]["id"],
+            member_user_id,
+            int(time.time())
+        )
+    except ValueError as error:
+        message = str(error)
+        status_code = (
+            404 if "does not exist" in message.lower() else 403
+        )
+        raise HTTPException(status_code=status_code, detail=message)
+
+    return {
+        "success": True,
+        "membership": result
+    }
+
+
+
+@app.delete("/organizations/{organization_id}/members/{member_user_id}")
+def remove_organization_member_endpoint(
+    organization_id: int,
+    member_user_id: int,
+    request: Request
+):
+    access = require_organization_access(
+        request,
+        organization_id,
+        allowed_roles={"OWNER", "ADMINISTRATOR"}
+    )
+
+    require_csrf(request)
+
+    try:
+        result = tracker.remove_organization_member(
+            organization_id,
+            access["user"]["id"],
+            member_user_id,
+            int(time.time())
+        )
+    except ValueError as error:
+        message = str(error)
+        status_code = (
+            404 if "does not exist" in message.lower() else 403
+        )
+        raise HTTPException(status_code=status_code, detail=message)
+
+    return {
+        "success": True,
+        "membership": result
+    }
 
 
 @app.post("/auth/login")

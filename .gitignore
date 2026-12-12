@@ -18,3 +18,17 @@ backup_*/
 # Local build artifacts and test logs
 dist/
 auth_api_test_errors.txt
+.venv-v7-tests/
+node_modules/
+**/node_modules/
+v7-testnet-deployment.json
+artifacts/
+
+# Consolidation (2026-12-12): keep timestamped local backups, patch ZIPs and logs out of the repo
+backups/
+*-backup-*/
+*backup*/
+*.zip
+*-test-results.txt
+*-tests-*.txt
+blockchain/**/node_modules/

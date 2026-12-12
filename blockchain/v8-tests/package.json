@@ -1,0 +1,16 @@
+{
+  "name": "v8-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Adversarial test suite for AgentGuardVaultV8 / AgentGuardFactoryV8",
+  "scripts": {
+    "test": "node security-tests-v8.js"
+  },
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "ethers": "^6.17.0",
+    "ganache": "^7.9.2",
+    "solc": "0.8.24"
+  }
+}

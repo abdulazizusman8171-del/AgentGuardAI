@@ -3,6 +3,8 @@ const button = document.getElementById("evaluate-button");
 const loading = document.getElementById("loading");
 const results = document.getElementById("results");
 const errorMessage = document.getElementById("error-message");
+let aaeConnectedWallet = "";
+let aaeLastAssessedTransaction = null;
 
 form.addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -14,10 +16,28 @@ form.addEventListener("submit", async function (event) {
     button.disabled = true;
     button.textContent = "Evaluating...";
 
+    // A new inspection invalidates any previous authorization snapshot. The
+    // wallet may only sign the exact transaction most recently assessed.
+    aaeLastAssessedTransaction = null;
+    const amountInput = document.getElementById("amount");
+    const rawAmount = amountInput.value.trim();
+    const selectedNetwork = document.getElementById("network").value;
+    if (selectedNetwork === "bnb" && (!rawAmount || !Number.isFinite(Number(rawAmount)) || Number(rawAmount) <= 0)) {
+        loading.classList.add("hidden");
+        errorMessage.textContent = "Enter a valid positive BNB amount before inspection.";
+        errorMessage.classList.remove("hidden");
+        button.disabled = false;
+        button.textContent = "Evaluate Transaction";
+        return;
+    }
+
     const transaction = {
         transaction_id: document.getElementById("transaction_id").value.trim(),
-        amount: Number(document.getElementById("amount").value),
-        network: document.getElementById("network").value,
+        amount: Number(rawAmount),
+        network: selectedNetwork,
+        wallet_address: selectedNetwork === "bnb" ? aaeConnectedWallet : undefined,
+        asset: selectedNetwork === "bnb" ? "BNB" : undefined,
+        calldata: selectedNetwork === "bnb" ? "0x" : undefined,
         recipient_address: document.getElementById("recipient_address").value.trim(),
         recipient_known: document.getElementById("recipient_known").checked,
         new_contract: document.getElementById("new_contract").checked,
@@ -25,6 +45,12 @@ form.addEventListener("submit", async function (event) {
     };
 
     try {
+        if (selectedNetwork === "bnb" && transaction.unlimited_approval) {
+            throw new Error("AAE v1 currently supports native BNB transfers only. Token approval simulations are not supported yet; clear Unlimited token approval or use a future token-approval module.");
+        }
+        if (transaction.network === "bnb" && !transaction.wallet_address) {
+            throw new Error("Connect a wallet on BNB Smart Chain Testnet before inspecting BNB transactions.");
+        }
         const response = await fetch("/intelligence", {
             method: "POST",
             headers: {
@@ -40,6 +66,14 @@ form.addEventListener("submit", async function (event) {
         }
 
         displayResults(data);
+        if (selectedNetwork === "bnb") {
+            // Preserve the exact assessed payload for the later wallet step.
+            // Restore the amount input as well, so browser/wizard UI changes
+            // cannot leave the signing panel with an empty amount field.
+            amountInput.value = String(transaction.amount);
+            aaeLastAssessedTransaction = Object.freeze({ ...transaction });
+            aaeSetStatus("Assessment complete. Wallet authorization will use these exact assessed transaction details.", "success");
+        }
 
     } catch (error) {
         errorMessage.textContent = error.message;
@@ -132,6 +166,38 @@ function displayResults(data) {
         intelligenceContainer.appendChild(card);
     });
 
+    const executionStatus = document.getElementById("execution-status");
+    if (executionStatus) {
+        executionStatus.textContent = "NOT EXECUTED";
+    }
+
+    const preflightPanel = document.getElementById("bnb-preflight-panel");
+    const preflightResults = document.getElementById("bnb-preflight-results");
+    const preflight = data.bnb_v7_preflight || report.bnb_v7_preflight;
+
+    if (preflightPanel && preflightResults) {
+        preflightResults.replaceChildren();
+
+        if (preflight) {
+            preflightPanel.classList.remove("hidden");
+
+            const status = document.createElement("p");
+            status.textContent = preflight.passed
+                ? "BNB V7 preflight: PASSED"
+                : "BNB V7 preflight: BLOCKED";
+
+            preflightResults.appendChild(status);
+
+            (preflight.reasons || []).forEach(function (reason) {
+                const item = document.createElement("p");
+                item.textContent = reason;
+                preflightResults.appendChild(item);
+            });
+        } else {
+            preflightPanel.classList.add("hidden");
+        }
+    }
+
     results.classList.remove("hidden");
 
     results.scrollIntoView({
@@ -147,12 +213,20 @@ const historyList = document.getElementById("historyList");
 const refreshHistoryButton = document.getElementById("refreshHistory");
 
 async function loadTransactionHistory() {
-    historyList.textContent = "Loading transaction history...";
+    if (!historyList) return;
+    historyList.textContent = "Loading your private transaction history...";
 
     try {
-        const response = await fetch("/transactions/history?limit=50");
+        const response = await fetch("/transactions/history?limit=50", {
+            credentials: "same-origin",
+            headers: { "Accept": "application/json" }
+        });
         const data = await response.json();
 
+        if (response.status === 401) {
+            historyList.textContent = "Log in to view your private transaction history. Public/anonymous assessments are not shown here.";
+            return;
+        }
         if (!response.ok) {
             throw new Error(data.detail || "Could not load transaction history.");
         }
@@ -250,29 +324,293 @@ async function authPost(path, body = {}) {
     if (!response.ok) { const detail = data.detail; const message = typeof detail === "string" ? detail : Array.isArray(detail) ? detail.map(item => item.msg || JSON.stringify(item)).join("; ") : detail && typeof detail === "object" ? JSON.stringify(detail) : "Request failed."; throw new Error(message); }
     return data;
 }
+
+
+// ==========================================
+// AAE V1 — EIP-712 WALLET AUTHORIZATION
+// This requests a typed-data signature only. It never broadcasts a chain tx.
+// ==========================================
+const aaeConnectButton = document.getElementById("ag-connect-wallet");
+const aaeAuthorizeButton = document.getElementById("ag-wallet-authorize");
+const aaeWalletAccount = document.getElementById("ag-wallet-account");
+const aaeWalletStatus = document.getElementById("ag-wallet-auth-status");
+const AAE_BNB_TESTNET_CHAIN_ID = 97;
+
+function aaeSetStatus(message, state = "info") {
+    if (!aaeWalletStatus) return;
+    aaeWalletStatus.textContent = message;
+    aaeWalletStatus.dataset.state = state;
+}
+
+function aaeShortAddress(address) {
+    return address ? `${address.slice(0, 6)}…${address.slice(-4)}` : "No wallet connected";
+}
+
+function aaeExpandExponent(value) {
+    const text = String(value).toLowerCase();
+    if (!text.includes("e")) return text;
+    const [mantissa, exponentText] = text.split("e");
+    const exponent = Number(exponentText);
+    const negative = mantissa.startsWith("-");
+    const unsigned = negative ? mantissa.slice(1) : mantissa;
+    const [whole, fraction = ""] = unsigned.split(".");
+    const digits = whole + fraction;
+    const point = whole.length + exponent;
+    let expanded;
+    if (point <= 0) expanded = "0." + "0".repeat(-point) + digits;
+    else if (point >= digits.length) expanded = digits + "0".repeat(point - digits.length);
+    else expanded = digits.slice(0, point) + "." + digits.slice(point);
+    return (negative ? "-" : "") + expanded;
+}
+
+function aaeDecimalToWei(value) {
+    const text = aaeExpandExponent(value).trim();
+    if (!/^\d+(?:\.\d+)?$/.test(text)) throw new Error("Enter a valid positive BNB amount.");
+    const [whole, fraction = ""] = text.split(".");
+    if (fraction.length > 18) throw new Error("BNB amount cannot have more than 18 decimal places.");
+    return BigInt(whole) * (10n ** 18n) + BigInt((fraction + "0".repeat(18)).slice(0, 18));
+}
+
+function aaeBuildTransaction(walletAddress) {
+    if (!aaeLastAssessedTransaction) {
+        throw new Error("Inspect this BNB transaction first. Wallet signing is only available for the latest successful assessment.");
+    }
+    const rawAmount = document.getElementById("amount").value.trim();
+    const numericAmount = Number(rawAmount);
+    if (!rawAmount || !Number.isFinite(numericAmount) || numericAmount <= 0) {
+        throw new Error("Enter a valid positive BNB amount.");
+    }
+    // The existing risk engine uses JSON numbers. Ensure conversion to Number
+    // has not changed the exact wei amount before any signature is requested.
+    const enteredWei = aaeDecimalToWei(rawAmount);
+    const serializedWei = aaeDecimalToWei(String(numericAmount));
+    if (enteredWei !== serializedWei) {
+        throw new Error("This amount loses precision in the current risk engine. Use a BNB amount with fewer decimal places.");
+    }
+    const recipient = document.getElementById("recipient_address").value.trim();
+    if (!/^0x[0-9a-fA-F]{40}$/.test(recipient)) throw new Error("Enter a valid EVM recipient address.");
+    const transactionId = document.getElementById("transaction_id").value.trim();
+    if (!transactionId) throw new Error("Enter a transaction reference first.");
+    const candidate = {
+        transaction_id: transactionId,
+        amount: numericAmount,
+        network: "bnb",
+        wallet_address: walletAddress,
+        recipient_address: recipient,
+        recipient_known: document.getElementById("recipient_known").checked,
+        new_contract: document.getElementById("new_contract").checked,
+        unlimited_approval: document.getElementById("unlimited_approval").checked,
+        asset: "BNB",
+        calldata: "0x"
+    };
+    const assessed = aaeLastAssessedTransaction;
+    const fields = ["transaction_id", "amount", "network", "recipient_address", "recipient_known", "new_contract", "unlimited_approval", "asset", "calldata"];
+    const changed = fields.some(field => candidate[field] !== assessed[field]);
+    if (changed) {
+        throw new Error("Transaction details changed after inspection. Run Evaluate Transaction again before requesting a wallet signature.");
+    }
+    if (candidate.unlimited_approval) {
+        throw new Error("AAE v1 supports native BNB only; token approval authorization is not available in this release.");
+    }
+    return { ...assessed, wallet_address: walletAddress };
+}
+
+async function aaeWalletState() {
+    if (!window.ethereum || typeof window.ethereum.request !== "function") {
+        throw new Error("No browser wallet was detected. Install or open MetaMask or another EIP-1193 wallet.");
+    }
+    const accounts = await window.ethereum.request({ method: "eth_accounts" });
+    const chainHex = await window.ethereum.request({ method: "eth_chainId" });
+    if (!accounts || !accounts.length) throw new Error("Connect your wallet first.");
+    const chainId = Number.parseInt(chainHex, 16);
+    if (chainId !== AAE_BNB_TESTNET_CHAIN_ID) {
+        throw new Error("Switch your wallet to BNB Smart Chain Testnet (chain ID 97), then reconnect.");
+    }
+    return { address: accounts[0], chainId };
+}
+
+if (aaeConnectButton) {
+    aaeConnectButton.addEventListener("click", async () => {
+        aaeConnectButton.disabled = true;
+        try {
+            if (!window.ethereum || typeof window.ethereum.request !== "function") {
+                throw new Error("No browser wallet detected. Install or open MetaMask or another EVM wallet.");
+            }
+            const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+            const chainHex = await window.ethereum.request({ method: "eth_chainId" });
+            const chainId = Number.parseInt(chainHex, 16);
+            if (!accounts || !accounts.length) throw new Error("Wallet connection was not granted.");
+            if (chainId !== AAE_BNB_TESTNET_CHAIN_ID) {
+                aaeConnectedWallet = "";
+                aaeAuthorizeButton.disabled = true;
+                throw new Error("Your wallet is on chain " + chainId + ". Switch to BNB Smart Chain Testnet (97) and connect again.");
+            }
+            aaeConnectedWallet = accounts[0];
+            aaeWalletAccount.textContent = aaeShortAddress(aaeConnectedWallet) + " · BNB Testnet";
+            aaeAuthorizeButton.disabled = false;
+            aaeSetStatus("Wallet connected. Review the transaction details, then request a signature.", "success");
+        } catch (error) {
+            aaeSetStatus(error.message, "error");
+        } finally {
+            aaeConnectButton.disabled = false;
+        }
+    });
+}
+
+if (window.ethereum && typeof window.ethereum.on === "function") {
+    window.ethereum.on("accountsChanged", (accounts) => {
+        aaeConnectedWallet = accounts && accounts.length ? accounts[0] : "";
+        if (aaeWalletAccount) aaeWalletAccount.textContent = aaeConnectedWallet ? aaeShortAddress(aaeConnectedWallet) : "No wallet connected";
+        if (aaeAuthorizeButton) aaeAuthorizeButton.disabled = !aaeConnectedWallet;
+        aaeSetStatus(aaeConnectedWallet ? "Wallet account changed. Review the new account before signing." : "Wallet disconnected.", "warning");
+    });
+    window.ethereum.on("chainChanged", (chainHex) => {
+        const chainId = Number.parseInt(chainHex, 16);
+        if (chainId !== AAE_BNB_TESTNET_CHAIN_ID) {
+            aaeConnectedWallet = "";
+            if (aaeAuthorizeButton) aaeAuthorizeButton.disabled = true;
+            if (aaeWalletAccount) aaeWalletAccount.textContent = "Wrong network";
+            aaeSetStatus("Switch back to BNB Smart Chain Testnet (chain ID 97).", "error");
+        }
+    });
+}
+
+if (aaeAuthorizeButton) {
+    aaeAuthorizeButton.addEventListener("click", async () => {
+        aaeAuthorizeButton.disabled = true;
+        aaeConnectButton.disabled = true;
+        try {
+            if (document.getElementById("network").value !== "bnb") {
+                throw new Error("Select BNB Chain in the transaction form before wallet authorization.");
+            }
+            const initialWallet = await aaeWalletState();
+            if (!aaeConnectedWallet || initialWallet.address.toLowerCase() !== aaeConnectedWallet.toLowerCase()) {
+                throw new Error("The connected wallet changed. Reconnect before continuing.");
+            }
+            const transaction = aaeBuildTransaction(initialWallet.address);
+            aaeSetStatus("Step 1 of 5: running the transaction risk assessment…");
+
+            const assessmentResponse = await fetch("/intelligence", {
+                method: "POST", credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(transaction)
+            });
+            const assessment = await assessmentResponse.json();
+            if (!assessmentResponse.ok) throw new Error(assessment.detail || "Security assessment failed.");
+            displayResults(assessment);
+            const decision = assessment.security_report?.decision;
+            if (decision === "BLOCK") {
+                const reasons = assessment.security_report?.reasons || [];
+                throw new Error("AgentGuardAI blocked this transaction: " + (reasons.join("; ") || "security checks did not pass."));
+            }
+            if (!decision) throw new Error("The security engine did not return a valid decision.");
+
+            let approvalId = null;
+            if (decision === "REQUIRE_CONFIRMATION") {
+                if (!approvalApiKey) {
+                    throw new Error("This transaction requires personal approval. Unlock the Approval Center with your Personal Approval Key, then try again.");
+                }
+                aaeSetStatus("Step 2 of 5: creating the required personal approval…");
+                const approvalData = await authPost("/approvals", transaction);
+                if (!approvalData.approval_required || !approvalData.approval?.approval_id) {
+                    throw new Error("The approval service did not create the required approval record.");
+                }
+                approvalId = approvalData.approval.approval_id;
+                const approveResponse = await fetch("/approvals/" + encodeURIComponent(approvalId) + "/approve", {
+                    method: "POST", credentials: "same-origin",
+                    headers: authHeaders({ "X-Approval-Key": approvalApiKey }),
+                    body: JSON.stringify(transaction)
+                });
+                const approveData = await approveResponse.json();
+                if (!approveResponse.ok) throw new Error(approveData.detail || "Personal approval failed.");
+                if (approveData.status !== "APPROVED" && approveData.approved !== true) {
+                    // The approval endpoint's response shape may expose an alternate
+                    // success flag; do not proceed unless it explicitly confirms.
+                    if (approveData.success !== true) throw new Error("Approval was not confirmed by the server.");
+                }
+            }
+
+            aaeSetStatus("Step 3 of 5: requesting a short-lived EIP-712 intent…");
+            const issued = await authPost("/authorization/nonce", {
+                transaction, wallet_address: initialWallet.address, chain_id: AAE_BNB_TESTNET_CHAIN_ID
+            });
+            if (!issued.authorization || !issued.nonce || !issued.expires_at) {
+                throw new Error("Authorization service returned an incomplete signing request.");
+            }
+
+            const beforeSign = await aaeWalletState();
+            if (beforeSign.address.toLowerCase() !== initialWallet.address.toLowerCase()) {
+                throw new Error("Wallet account changed before signing. Start again with the intended wallet.");
+            }
+            aaeSetStatus("Step 4 of 5: review the EIP-712 message in your wallet. No transaction is being sent.");
+            const signature = await window.ethereum.request({
+                method: "eth_signTypedData_v4",
+                params: [initialWallet.address, JSON.stringify(issued.authorization)]
+            });
+            if (typeof signature !== "string" || !/^0x[0-9a-fA-F]{130}$/.test(signature)) {
+                throw new Error("Wallet returned an invalid signature format.");
+            }
+            const afterSign = await aaeWalletState();
+            if (afterSign.address.toLowerCase() !== initialWallet.address.toLowerCase()) {
+                throw new Error("Wallet account changed after signing. The authorization will not be submitted.");
+            }
+
+            aaeSetStatus("Step 5 of 5: verifying the wallet signature and running the protected simulation…");
+            const processPayload = {
+                ...transaction,
+                wallet_authorization: {
+                    nonce: issued.nonce,
+                    expires_at: issued.expires_at,
+                    signature,
+                    chain_id: AAE_BNB_TESTNET_CHAIN_ID
+                }
+            };
+            if (approvalId) processPayload.approval_id = approvalId;
+            const processResponse = await fetch("/process", {
+                method: "POST", credentials: "same-origin",
+                headers: authHeaders(), body: JSON.stringify(processPayload)
+            });
+            const processData = await processResponse.json();
+            if (!processResponse.ok) throw new Error(processData.detail || "Wallet authorization or simulation failed.");
+            const status = processData.execution_result?.status || "UNKNOWN";
+            aaeSetStatus("Wallet signature verified. AgentGuardAI simulation result: " + status + ". No blockchain transaction was broadcast.", status === "EXECUTED" ? "success" : "warning");
+            const executionNode = document.getElementById("execution-status");
+            if (executionNode) executionNode.textContent = "SIMULATED ONLY: " + status;
+            if (typeof loadTransactionHistory === "function") {
+                // History is private; the endpoint returns 401 until the user logs in.
+                await loadTransactionHistory();
+            }
+        } catch (error) {
+            aaeSetStatus(error.message || "Wallet authorization failed.", "error");
+        } finally {
+            aaeAuthorizeButton.disabled = !aaeConnectedWallet;
+            aaeConnectButton.disabled = false;
+        }
+    });
+}
 function showOneTimeKey(data) {
     approvalApiKey = data.approval_key;
     approvalApiKeyInput.value = data.approval_key;
     approvalAuthStatus.textContent = data.warning + " Store it safely; it will not be shown again.";
 }
 document.getElementById("registerAccount").addEventListener("click", async () => {
-    try { const data = await authPost("/auth/register", { email: document.getElementById("accountEmail").value, password: document.getElementById("accountPassword").value }); accountStatus.textContent = data.message; }
+    try { const data = await authPost("/auth/register", { email: document.getElementById("accountEmail").value, password: document.getElementById("accountPassword").value }); accountStatus.textContent = data.message; window.agentGuardAccountWizard?.completeStep(0); }
     catch (e) { accountStatus.textContent = e.message; }
 });
 document.getElementById("verifyEmailAccount").addEventListener("click", async () => {
-    try { const data = await authPost("/auth/verify-email", { token: document.getElementById("emailVerificationToken").value }); accountStatus.textContent = data.message; }
+    try { const data = await authPost("/auth/verify-email", { token: document.getElementById("emailVerificationToken").value }); accountStatus.textContent = data.message; window.agentGuardAccountWizard?.completeStep(1); }
     catch (e) { accountStatus.textContent = e.message; }
 });
 document.getElementById("loginAccount").addEventListener("click", async () => {
-    try { const data = await authPost("/auth/login", { email: document.getElementById("accountEmail").value, password: document.getElementById("accountPassword").value }); accountStatus.textContent = "Logged in as " + data.user.email; await loadDeveloperApiKeys(); await loadDeveloperAnalytics(); }
+    try { const data = await authPost("/auth/login", { email: document.getElementById("accountEmail").value, password: document.getElementById("accountPassword").value }); accountStatus.textContent = "Logged in as " + data.user.email; window.agentGuardAccountWizard?.completeStep(0); window.agentGuardAccountWizard?.completeStep(1); await window.agentGuardDeveloperPlatform.loadDeveloperApiKeys(); await window.agentGuardDeveloperPlatform.loadDeveloperAnalytics(); }
     catch (e) { accountStatus.textContent = e.message; }
 });
 document.getElementById("logoutAccount").addEventListener("click", async () => {
-    try { const data = await authPost("/auth/logout"); approvalApiKey = ""; approvalApiKeyInput.value = ""; approvalList.textContent = "Log in to view approvals."; clearDeveloperApiKeys(); clearDeveloperAnalytics(); accountStatus.textContent = data.message; }
+    try { const data = await authPost("/auth/logout"); approvalApiKey = ""; approvalApiKeyInput.value = ""; approvalList.textContent = "Log in to view approvals."; window.agentGuardDeveloperPlatform.clearDeveloperApiKeys(); window.agentGuardDeveloperPlatform.clearDeveloperAnalytics(); accountStatus.textContent = data.message; }
     catch (e) { accountStatus.textContent = e.message; }
 });
 document.getElementById("createApprovalKey").addEventListener("click", async () => {
-    try { showOneTimeKey(await authPost("/auth/approval-key")); }
+    try { const data = await authPost("/auth/approval-key"); showOneTimeKey(data); if (data && data.approval_key) window.agentGuardAccountWizard?.completeStep(2); }
     catch (e) { approvalAuthStatus.textContent = e.message; }
 });
 document.getElementById("requestKeyRecovery").addEventListener("click", async () => {
@@ -280,7 +618,7 @@ document.getElementById("requestKeyRecovery").addEventListener("click", async ()
     catch (e) { accountStatus.textContent = e.message; }
 });
 document.getElementById("completeKeyRecovery").addEventListener("click", async () => {
-    try { showOneTimeKey(await authPost("/auth/approval-key/recover", { token: document.getElementById("recoveryToken").value })); accountStatus.textContent = "Approval Key replaced. Please log in again."; }
+    try { const data = await authPost("/auth/approval-key/recover", { token: document.getElementById("recoveryToken").value }); showOneTimeKey(data); if (data && data.approval_key) window.agentGuardAccountWizard?.completeStep(2); accountStatus.textContent = "Approval Key replaced. Please log in again."; }
     catch (e) { accountStatus.textContent = e.message; }
 });
 function formatTimestamp(value) {
@@ -320,13 +658,13 @@ async function unlockApprovalCenter() {
 // DASHBOARD EVENT LISTENERS
 // ==========================================
 
-refreshHistoryButton.addEventListener("click", loadTransactionHistory);
+if (refreshHistoryButton) refreshHistoryButton.addEventListener("click", loadTransactionHistory);
 
-refreshApprovalsButton.addEventListener("click", loadApprovals);
+if (refreshApprovalsButton) refreshApprovalsButton.addEventListener("click", loadApprovals);
 
-approvalStatus.addEventListener("change", loadApprovals);
+if (approvalStatus) approvalStatus.addEventListener("change", loadApprovals);
 
-unlockApprovalsButton.addEventListener("click", unlockApprovalCenter);
+if (unlockApprovalsButton) unlockApprovalsButton.addEventListener("click", unlockApprovalCenter);
 
 approvalApiKeyInput.addEventListener("keydown", function (event) {
     if (event.key === "Enter") {
@@ -357,7 +695,7 @@ const originalCards = activityTrack
     : [];
 
 const originalCardCount = originalCards.length;
-const carouselDuration = 36000;
+const carouselDuration = 60000;
 
 if (activityTrack && carouselViewport && originalCardCount > 0) {
     originalCards.forEach(card => {
@@ -414,60 +752,58 @@ if (activityNext) {
 
 
 
-// AGENTGUARD RESPONSIVE NAVIGATION
-const menuToggle = document.getElementById("mobileMenuToggle");
-const sidebarBackdrop = document.getElementById("sidebarBackdrop");
-const sidebarLinks = document.querySelectorAll("#mainSidebar nav a");
+// AGENTGUARD MOBILE NAVIGATION — robust delegated controls
+(() => {
+    const toggle = document.getElementById("mobileMenuToggle");
+    const sidebar = document.getElementById("mainSidebar");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    if (!toggle || !sidebar) return;
 
-function closeMobileMenu() {
-    document.body.classList.remove("nav-open");
+    const isMobile = () => window.matchMedia("(max-width: 900px)").matches;
+    const setOpen = (open) => {
+        document.body.classList.toggle("nav-open", Boolean(open) && isMobile());
+        const expanded = document.body.classList.contains("nav-open");
+        toggle.setAttribute("aria-expanded", String(expanded));
+        toggle.setAttribute("aria-label", expanded ? "Close navigation menu" : "Open navigation menu");
+        if (backdrop) backdrop.setAttribute("aria-hidden", String(!expanded));
+    };
 
-    if (menuToggle) {
-        menuToggle.setAttribute("aria-expanded", "false");
-        menuToggle.setAttribute("aria-label", "Open navigation menu");
-    }
-}
-
-if (menuToggle) {
-    menuToggle.addEventListener("click", () => {
-        const isOpen = document.body.classList.toggle("nav-open");
-
-        menuToggle.setAttribute("aria-expanded", String(isOpen));
-        menuToggle.setAttribute(
-            "aria-label",
-            isOpen ? "Close navigation menu" : "Open navigation menu"
-        );
+    toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        setOpen(!document.body.classList.contains("nav-open"));
     });
-}
+    backdrop?.addEventListener("click", () => setOpen(false));
 
-if (sidebarBackdrop) {
-    sidebarBackdrop.addEventListener("click", closeMobileMenu);
-}
-
-function updateActiveSidebarLink() {
-    const currentHash = window.location.hash || "#dashboard";
-
-    sidebarLinks.forEach(link => {
-        link.classList.toggle("active", link.getAttribute("href") === currentHash);
+    // Delegation also covers links inside expandable navigation groups.
+    sidebar.addEventListener("click", (event) => {
+        const link = event.target.closest("a[href^='#']");
+        if (!link) return;
+        const targetId = decodeURIComponent(link.getAttribute("href").slice(1));
+        const target = document.getElementById(targetId);
+        if (!target) return;
+        sidebar.querySelectorAll("nav a.active").forEach(item => item.classList.remove("active"));
+        link.classList.add("active");
+        const group = link.closest("details.nav-group");
+        if (group) group.open = true;
+        setOpen(false);
+        // Native hash navigation remains enabled; this just closes the drawer.
     });
 
-    const activeLink = document.querySelector("#mainSidebar nav a.active");
-    const activeGroup = activeLink?.closest("details.nav-group");
-
-    if (activeGroup) {
-        activeGroup.open = true;
-    }
-}
-
-sidebarLinks.forEach(link => {
-    link.addEventListener("click", () => {
-        closeMobileMenu();
-        updateActiveSidebarLink();
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") setOpen(false);
     });
-});
-
-window.addEventListener("hashchange", updateActiveSidebarLink);
-updateActiveSidebarLink();
+    window.addEventListener("resize", () => { if (!isMobile()) setOpen(false); });
+    window.addEventListener("hashchange", () => {
+        const hash = window.location.hash || "#dashboard";
+        sidebar.querySelectorAll("nav a").forEach(link => {
+            link.classList.toggle("active", link.getAttribute("href") === hash);
+            if (link.classList.contains("active")) {
+                const group = link.closest("details.nav-group");
+                if (group) group.open = true;
+            }
+        });
+    });
+})();
 
 document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
@@ -899,7 +1235,7 @@ async function loadNearNetworkActivity() {
 
         setText("near-network-updated", new Date().toLocaleTimeString());
 
-        status.textContent = "Live ? Finalized";
+        status.textContent = "Live | Finalized";
         statusDot.classList.remove("is-error");
         statusDot.classList.add("is-live");
 
@@ -909,7 +1245,7 @@ async function loadNearNetworkActivity() {
         console.error("NEAR network activity error:", error);
 
         status.textContent = nearNetworkHasSuccessfulData
-            ? "Connection issue ? Showing last data"
+            ? "Connection issue | Showing last data"
             : "Network data unavailable";
 
         statusDot.classList.remove("is-live");
@@ -2307,7 +2643,7 @@ setInterval(() => {
                 const data = await authPost(
                     "/auth/password-reset/complete",
                     {
-                        token: token.value,
+                        token: token.value.trim(),
                         password: password.value
                     }
                 );
@@ -2336,7 +2672,7 @@ setInterval(() => {
 
     const originalCards = Array.from(track.children);
     const originalCardCount = originalCards.length;
-    const duration = 18000;
+    const duration = 30000;
 
     if (originalCardCount < 2) return;
 
@@ -2438,6 +2774,7 @@ setInterval(() => {
 })();
 
 // ==========================================
+(function initializeDeveloperPlatform() {
 // DEVELOPER PLATFORM — API KEY MANAGEMENT
 // ==========================================
 
@@ -2860,11 +3197,21 @@ document.getElementById("refreshDeveloperAnalytics")
 
 // Load metadata on page entry. Unauthenticated visitors receive
 // the normal login-required response; no raw keys are returned.
+window.agentGuardDeveloperPlatform = Object.freeze({
+    loadDeveloperApiKeys,
+    clearDeveloperApiKeys,
+    loadDeveloperAnalytics,
+    clearDeveloperAnalytics
+});
+
 loadDeveloperApiKeys();
 loadDeveloperAnalytics();
 
 
 // ==========================================
+
+})();
+
 // AGENTGUARD NEAR WALLET BEHAVIOUR INVESTIGATOR
 // ==========================================
 
@@ -3536,3 +3883,2144 @@ loadDeveloperAnalytics();
 
     addRow();
 })();
+
+
+
+// ==========================================
+
+// ==================================================
+// AG V10 COMMAND CENTRE DATA BRIDGE
+// Uses existing read-only health and history APIs.
+// Does not replace transaction or approval logic.
+// ==================================================
+
+(function () {
+    const healthText = document.getElementById("agSocHealthText");
+    const healthDot = document.getElementById("agSocHealthDot");
+    const systemMetric = document.getElementById("agSocSystemMetric");
+    const systemDetail = document.getElementById("agSocSystemDetail");
+    const assessmentMetric = document.getElementById("agSocAssessmentMetric");
+    const riskMetric = document.getElementById("agSocRiskMetric");
+    const eventList = document.getElementById("agSocRecentEvents");
+    const updated = document.getElementById("agSocUpdated");
+
+    if (!healthText || !eventList) return;
+
+    function setText(element, value) {
+        if (element) element.textContent = String(value);
+    }
+
+    async function refreshSocHealth() {
+        try {
+            const response = await fetch("/health", {
+                method: "GET",
+                cache: "no-store"
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || data.status !== "healthy") {
+                throw new Error("Backend health check unsuccessful");
+            }
+
+            setText(healthText, "Backend operational");
+            setText(systemMetric, "ONLINE");
+            setText(systemDetail, "Health endpoint reports healthy.");
+
+            healthDot.classList.remove("is-offline");
+            healthDot.classList.add("is-online");
+
+        } catch (error) {
+            setText(healthText, "Backend unavailable");
+            setText(systemMetric, "OFFLINE");
+            setText(systemDetail, "Health check could not confirm availability.");
+
+            healthDot.classList.remove("is-online");
+            healthDot.classList.add("is-offline");
+        }
+    }
+
+    async function refreshSocHistory() {
+        try {
+            const response = await fetch(
+                "/transactions/history?limit=8",
+                {
+                    method: "GET",
+                    cache: "no-store"
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.detail || "Transaction history unavailable."
+                );
+            }
+
+            const transactions = Array.isArray(data.transactions)
+                ? data.transactions
+                : [];
+
+            setText(assessmentMetric, transactions.length);
+
+            const highRisk = transactions.filter(transaction =>
+                Number(transaction.risk_score) >= 70
+            ).length;
+
+            setText(riskMetric, highRisk);
+
+            eventList.replaceChildren();
+
+            if (!transactions.length) {
+                const empty = document.createElement("div");
+                empty.className = "ag-soc-empty";
+                empty.textContent =
+                    "No transaction assessments have been recorded yet.";
+                eventList.appendChild(empty);
+            }
+
+            transactions.forEach(transaction => {
+                const item = document.createElement("div");
+                item.className = "ag-soc-event";
+
+                const details = document.createElement("div");
+
+                const title = document.createElement("strong");
+                title.textContent =
+                    transaction.transaction_id || "Transaction assessment";
+
+                const meta = document.createElement("small");
+                meta.textContent =
+                    String(transaction.network || "Unknown network").toUpperCase()
+                    + " · "
+                    + String(transaction.decision || "Assessment recorded")
+                    + " · "
+                    + String(transaction.execution_status || "Status unavailable")
+                        .replaceAll("_", " ");
+
+                const risk = document.createElement("span");
+                risk.className = "ag-soc-risk";
+
+                const score = Number(transaction.risk_score);
+
+                risk.textContent = Number.isFinite(score)
+                    ? "RISK " + score + "/100"
+                    : "RISK N/A";
+
+                if (score >= 70) {
+                    risk.classList.add("is-high");
+                } else if (score >= 40) {
+                    risk.classList.add("is-medium");
+                }
+
+                details.append(title, meta);
+                item.append(details, risk);
+                eventList.appendChild(item);
+            });
+
+            setText(
+                updated,
+                "Updated " + new Date().toLocaleTimeString()
+            );
+
+        } catch (error) {
+            eventList.replaceChildren();
+
+            const message = document.createElement("div");
+            message.className = "ag-soc-empty";
+            message.textContent =
+                "Security history unavailable. Open Security History to investigate.";
+
+            eventList.appendChild(message);
+
+            setText(assessmentMetric, "N/A");
+            setText(riskMetric, "N/A");
+        }
+    }
+
+    function refreshSoc() {
+        if (document.hidden) return;
+        refreshSocHealth();
+        refreshSocHistory();
+    }
+
+    refreshSoc();
+
+    window.setInterval(refreshSoc, 60000);
+
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshSoc();
+    });
+
+})();
+
+// AGENTGUARDAI V8.1 — DESKTOP SIDEBAR COLLAPSE
+// ==========================================
+(function () {
+    const sidebar = document.getElementById("mainSidebar");
+    if (!sidebar) return;
+
+    const brand = sidebar.querySelector(".brand");
+    if (!brand) return;
+
+    const collapseButton = document.createElement("button");
+    collapseButton.type = "button";
+    collapseButton.className = "ag-sidebar-collapse";
+    collapseButton.id = "agSidebarCollapse";
+    collapseButton.setAttribute("aria-label", "Collapse navigation");
+    collapseButton.setAttribute("title", "Collapse navigation");
+    collapseButton.textContent = "«";
+    brand.appendChild(collapseButton);
+
+    const applySidebarState = collapsed => {
+        document.body.classList.toggle("ag-sidebar-collapsed", collapsed);
+        collapseButton.textContent = collapsed ? "»" : "«";
+        collapseButton.setAttribute(
+            "aria-label",
+            collapsed ? "Expand navigation" : "Collapse navigation"
+        );
+        collapseButton.title = collapsed
+            ? "Expand navigation"
+            : "Collapse navigation";
+
+        if (collapsed) {
+            sidebar.querySelectorAll("details.nav-group").forEach(group => {
+                group.open = true;
+            });
+        }
+    };
+
+    const savedState = localStorage.getItem("agSidebarCollapsed") === "true";
+    applySidebarState(savedState);
+
+    collapseButton.addEventListener("click", () => {
+        const collapsed = !document.body.classList.contains("ag-sidebar-collapsed");
+        localStorage.setItem("agSidebarCollapsed", String(collapsed));
+        applySidebarState(collapsed);
+    });
+
+    sidebar.querySelectorAll(".nav-group a").forEach(link => {
+        const label = link.textContent.trim().replace(/\s+/g, " ");
+        link.dataset.tooltip = label;
+        link.title = label;
+    });
+})();
+
+
+// ==========================================
+// AGENTGUARDAI V8.1 — TRANSACTION WIZARD
+// ==========================================
+(function () {
+    const form = document.getElementById("transaction-form");
+    if (!form || form.dataset.wizardReady === "true") return;
+
+    const grid = form.querySelector(".ag-tx-form-grid");
+    const security = form.querySelector(".ag-tx-security-options");
+    const submitArea = form.querySelector(".ag-tx-submit-area");
+
+    if (!grid || !security || !submitArea) return;
+
+    const fields = [
+        {
+            id: "network",
+            title: "Choose your network",
+            description: "Select the blockchain where the transaction is intended to occur."
+        },
+        {
+            id: "transaction_id",
+            title: "Transaction reference",
+            description: "Give this proposed transaction a reference for identification."
+        },
+        {
+            id: "amount",
+            title: "Transaction amount",
+            description: "Enter the amount associated with the proposed transaction."
+        },
+        {
+            id: "recipient_address",
+            title: "Recipient address",
+            description: "Enter the destination wallet or contract address."
+        }
+    ];
+
+    const wizard = document.createElement("div");
+    wizard.className = "ag-tx-wizard";
+
+    const progress = document.createElement("div");
+    progress.className = "ag-tx-wizard-progress";
+    progress.setAttribute("aria-label", "Transaction inspection progress");
+
+    const progressSegments = fields.concat([{ id: "security" }]).map(() => {
+        const segment = document.createElement("span");
+        progress.appendChild(segment);
+        return segment;
+    });
+
+    const heading = document.createElement("div");
+    heading.className = "ag-tx-wizard-heading";
+
+    const stepLabel = document.createElement("span");
+    stepLabel.className = "ag-tx-step";
+
+    const title = document.createElement("h3");
+    const description = document.createElement("p");
+
+    heading.append(stepLabel, title, description);
+    wizard.append(progress, heading);
+
+    const steps = [];
+
+    function makeStep(field, index) {
+        const original = document.getElementById(field.id);
+        const group = original?.closest(".form-group");
+
+        if (!group) return;
+
+        const step = document.createElement("div");
+        step.className = "ag-tx-wizard-step";
+        step.appendChild(group);
+        wizard.appendChild(step);
+
+        steps.push({
+            element: step,
+            title: field.title,
+            description: field.description,
+            validate: () => original.reportValidity()
+        });
+    }
+
+    fields.forEach(makeStep);
+
+    const securityStep = document.createElement("div");
+    securityStep.className = "ag-tx-wizard-step";
+    securityStep.appendChild(security);
+    securityStep.appendChild(submitArea);
+    wizard.appendChild(securityStep);
+
+    steps.push({
+        element: securityStep,
+        title: "Security context",
+        description: "Tell AgentGuardAI what is known about this transaction."
+    });
+
+    const controls = document.createElement("div");
+    controls.className = "ag-tx-wizard-controls";
+
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "ag-wizard-back";
+    back.textContent = "← Back";
+
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "ag-wizard-next";
+    next.textContent = "Continue →";
+
+    controls.append(back, next);
+    wizard.appendChild(controls);
+
+    grid.replaceWith(wizard);
+
+    let currentStep = 0;
+
+    function renderStep() {
+        steps.forEach((step, index) => {
+            step.element.hidden = index !== currentStep;
+        });
+
+        progressSegments.forEach((segment, index) => {
+            segment.classList.toggle("is-complete", index <= currentStep);
+        });
+
+        stepLabel.textContent =
+            `STEP ${String(currentStep + 1).padStart(2, "0")} / ${steps.length}`;
+
+        title.textContent = steps[currentStep].title;
+        description.textContent = steps[currentStep].description;
+
+        back.disabled = currentStep === 0;
+
+        next.textContent = currentStep === steps.length - 1
+            ? "Ready to inspect"
+            : "Continue →";
+
+        if (currentStep === steps.length - 1) {
+            next.hidden = true;
+        } else {
+            next.hidden = false;
+        }
+    }
+
+    next.addEventListener("click", () => {
+        if (!steps[currentStep].validate?.()) return;
+
+        if (currentStep < steps.length - 1) {
+            currentStep++;
+            renderStep();
+        }
+    });
+
+    back.addEventListener("click", () => {
+        if (currentStep > 0) {
+            currentStep--;
+            renderStep();
+        }
+    });
+
+    form.dataset.wizardReady = "true";
+    renderStep();
+})();
+
+
+// AGENTGUARD V8.3.2 ACCOUNT STEP WIZARD
+(() => {
+    function initAccountStepWizard() {
+        const section = document.querySelector(".account-settings-section");
+        if (!section || section.dataset.stepWizardReady === "true") return;
+
+        const layout = section.querySelector(".auth-layout");
+        const steps = [
+            document.getElementById("account-access"),
+            document.getElementById("email-verification"),
+            document.getElementById("approval-key-management")
+        ];
+
+        if (!layout || steps.some(step => !step || !layout.contains(step))) return;
+
+        const wizard = document.createElement("div");
+        wizard.className = "ag-account-wizard";
+        wizard.innerHTML = `
+            <div class="ag-wizard-progress">
+                <div class="ag-wizard-progress-label">
+                    <span id="agWizardStepLabel">STEP 1 OF 3</span>
+                    <span id="agWizardStepName">Account Access</span>
+                </div>
+                <div class="ag-wizard-progress-track">
+                    <div id="agWizardProgressFill"></div>
+                </div>
+                <div class="ag-wizard-step-dots" aria-label="Account setup progress">
+                    <span class="active">1</span>
+                    <span>2</span>
+                    <span>3</span>
+                </div>
+            </div>
+            <div class="ag-wizard-navigation">
+                <button type="button" id="agWizardBack" disabled>Back</button>
+                <button type="button" id="agWizardNext">Continue</button>
+            </div>
+        `;
+
+        layout.parentNode.insertBefore(wizard, layout);
+
+        let currentStep = 0;
+        const names = [
+            "Account Access",
+            "Email Verification",
+            "Personal Approval Key"
+        ];
+
+        const backButton = wizard.querySelector("#agWizardBack");
+        const nextButton = wizard.querySelector("#agWizardNext");
+        const stepLabel = wizard.querySelector("#agWizardStepLabel");
+        const stepName = wizard.querySelector("#agWizardStepName");
+        const progressFill = wizard.querySelector("#agWizardProgressFill");
+        const dots = Array.from(wizard.querySelectorAll(".ag-wizard-step-dots span"));
+
+        function showStep(index) {
+            currentStep = Math.max(0, Math.min(index, steps.length - 1));
+
+            steps.forEach((step, i) => {
+                step.classList.toggle("ag-account-step-active", i === currentStep);
+                step.setAttribute("aria-hidden", i === currentStep ? "false" : "true");
+            });
+
+            layout.classList.add("ag-account-wizard-ready");
+
+            stepLabel.textContent = `STEP ${currentStep + 1} OF 3`;
+            stepName.textContent = names[currentStep];
+            progressFill.style.width = `${((currentStep + 1) / 3) * 100}%`;
+
+            dots.forEach((dot, i) => {
+                dot.classList.toggle("active", i === currentStep);
+                dot.classList.toggle("completed", i < currentStep);
+            });
+
+            backButton.disabled = currentStep === 0;
+            nextButton.textContent = currentStep === 2 ? "Completed" : "Continue";
+            nextButton.disabled = currentStep === 2;
+        }
+
+        // AGENTGUARD V8.3.4 RELIABLE ACCOUNT WIZARD
+        const completed = [false, false, false];
+
+        function updateWizardControls() {
+            nextButton.disabled =
+                currentStep >= 2 || !completed[currentStep];
+
+            nextButton.textContent =
+                currentStep === 2 ? "Final Step" : "Continue";
+
+            backButton.disabled = currentStep === 0;
+
+            dots.forEach((dot, index) => {
+                dot.classList.toggle("completed", completed[index]);
+            });
+        }
+
+        function completeWizardStep(index) {
+            if (index < 0 || index > 2) return;
+
+            for (let i = 0; i < index; i++) {
+                if (!completed[i]) return;
+            }
+
+            completed[index] = true;
+            updateWizardControls();
+        }
+
+        window.agentGuardAccountWizard = {
+            completeStep: completeWizardStep
+        };
+
+        const originalShowStep = showStep;
+        showStep = function(index) {
+            originalShowStep(index);
+            updateWizardControls();
+        };
+
+        backButton.addEventListener("click", () => {
+            if (currentStep > 0) showStep(currentStep - 1);
+        });
+
+        nextButton.addEventListener("click", () => {
+            if (currentStep >= 2) return;
+            if (!completed[currentStep]) {
+                updateWizardControls();
+                return;
+            }
+            showStep(currentStep + 1);
+        });
+
+        section.dataset.stepWizardReady = "true";
+        showStep(0);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initAccountStepWizard);
+    } else {
+        initAccountStepWizard();
+    }
+})();
+
+
+// AGENTGUARD V8.3.4 RELIABLE ACCOUNT WIZARD
+
+
+
+/* AG V10 WORKSPACE NAVIGATION AND COLLAPSE */
+(() => {
+  "use strict";
+
+  const WORKSPACE_CLASS = "ag-v10-workspace-inactive";
+  const COLLAPSE_MARKER = "data-ag-v10-collapse";
+  const sectionIds = [
+    "dashboard", "transaction", "public-progress", "intelligence",
+    "near-market-dashboard", "history", "approvals",
+    "developer-platform", "account-settings"
+  ];
+  const nestedIds = [
+    "near-network", "near-transaction-investigator", "near-wallet-behavior",
+    "wallet-behavior-history", "access-keys", "multi-account",
+    "developer-usage", "developer-analytics", "developer-key-management",
+    "developer-sdk", "developer-api-reference"
+  ];
+  const allManagedIds = [...sectionIds, ...nestedIds, "results"];
+  const byId = id => document.getElementById(id);
+
+  function selectedTarget() {
+    return (window.location.hash || "#dashboard").slice(1);
+  }
+
+  function workspaceFor(target) {
+    if (["near-network", "near-transaction-investigator", "near-wallet-behavior",
+         "wallet-behavior-history", "access-keys", "multi-account"].includes(target)) {
+      return "intelligence";
+    }
+    if (["developer-usage", "developer-analytics", "developer-key-management",
+         "developer-sdk", "developer-api-reference"].includes(target)) {
+      return "developer-platform";
+    }
+    if (target === "results") return "transaction";
+    return sectionIds.includes(target) ? target : "dashboard";
+  }
+
+  function setVisible(el, visible) {
+    if (!el) return;
+    el.classList.toggle(WORKSPACE_CLASS, !visible);
+    el.setAttribute("aria-hidden", visible ? "false" : "true");
+  }
+
+  function applyWorkspace() {
+    const target = selectedTarget();
+    const workspace = workspaceFor(target);
+
+    sectionIds.forEach(id => setVisible(byId(id), id === workspace));
+
+    // Keep assessment results inside the transaction workspace without overriding
+    // the application's own .hidden state or forcing results to appear.
+    const results = byId("results");
+    if (results) {
+      results.classList.toggle(WORKSPACE_CLASS, workspace !== "transaction");
+      if (workspace === "transaction" && target === "results" && !results.classList.contains("hidden")) {
+        results.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    // In the NEAR intelligence workspace, show only the requested nested module.
+    if (workspace === "intelligence") {
+      const nested = ["near-network", "near-transaction-investigator", "near-wallet-behavior",
+                      "wallet-behavior-history", "access-keys", "multi-account"];
+      nested.forEach(id => {
+        const el = byId(id);
+        if (!el) return;
+        const isSubmodule = id !== "near-network";
+        if (isSubmodule) setVisible(el, id === target);
+        else setVisible(el, target === "intelligence" || target === "near-network");
+      });
+      // Shared network overview and coverage remain available for the parent view.
+      const intelligence = byId("intelligence");
+      if (intelligence && target === "intelligence") {
+        nested.forEach(id => setVisible(byId(id), true));
+      }
+    }
+
+    // Developer subsections are independently addressable within one workspace.
+    if (workspace === "developer-platform" && target !== "developer-platform") {
+      ["developer-usage", "developer-analytics", "developer-key-management",
+       "developer-sdk", "developer-api-reference"].forEach(id => {
+        const el = byId(id);
+        if (el) setVisible(el, id === target);
+      });
+    } else if (workspace === "developer-platform") {
+      ["developer-usage", "developer-analytics", "developer-key-management",
+       "developer-sdk", "developer-api-reference"].forEach(id => setVisible(byId(id), true));
+    }
+
+    // Keep sidebar's existing active-state code in charge; only scroll after layout.
+    requestAnimationFrame(() => {
+      const targetEl = byId(target);
+      if (targetEl && target !== workspace && !targetEl.classList.contains(WORKSPACE_CLASS)) {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  }
+
+  function addCollapseControl(section, label) {
+    if (!section || section.hasAttribute(COLLAPSE_MARKER)) return;
+    const directChildren = Array.from(section.children);
+    if (directChildren.length < 2) return;
+
+    const heading = directChildren.find(child =>
+      child.matches(".ag-soc-heading,.ag-tx-heading,.ag-progress-heading,.section-heading,.panel-heading,.near-network-heading,.wallet-history-heading,.developer-card-heading,.ag-module-intro")
+    ) || directChildren[0];
+
+    const body = document.createElement("div");
+    body.className = "ag-v10-collapsible-body";
+    body.dataset.agV10Body = "true";
+
+    // Move, don't clone: existing event listeners and element IDs remain intact.
+    const childrenToWrap = Array.from(section.children).filter(child => child !== heading);
+    if (!childrenToWrap.length) return;
+    childrenToWrap.forEach(child => body.appendChild(child));
+
+    const control = document.createElement("button");
+    control.type = "button";
+    control.className = "ag-v10-collapse-toggle";
+    control.setAttribute("aria-expanded", "true");
+    control.innerHTML = '<span class="ag-v10-collapse-icon" aria-hidden="true">−</span><span>Collapse contents</span>';
+    control.addEventListener("click", () => {
+      const expanded = control.getAttribute("aria-expanded") === "true";
+      control.setAttribute("aria-expanded", expanded ? "false" : "true");
+      body.hidden = expanded;
+      control.querySelector("span:last-child").textContent = expanded ? "Expand contents" : "Collapse contents";
+      control.querySelector(".ag-v10-collapse-icon").textContent = expanded ? "+" : "−";
+    });
+
+    heading.appendChild(control);
+    section.appendChild(body);
+    section.setAttribute(COLLAPSE_MARKER, "true");
+  }
+
+  function installCollapseControls() {
+    const collapsibleIds = [
+      "dashboard", "transaction", "results", "public-progress", "intelligence",
+      "near-network", "near-transaction-investigator", "near-wallet-behavior",
+      "wallet-behavior-history", "access-keys", "multi-account",
+      "near-market-dashboard", "history", "approvals", "developer-platform",
+      "developer-usage", "developer-analytics", "developer-key-management",
+      "developer-sdk", "developer-api-reference", "account-settings"
+    ];
+    collapsibleIds.forEach(id => addCollapseControl(byId(id), id.replace(/-/g, " ")));
+  }
+
+  // Sidebar anchors retain their original targets and existing active-link behaviour.
+  document.addEventListener("click", event => {
+    const anchor = event.target.closest('#mainSidebar nav a[href^="#"]');
+    if (!anchor) return;
+    const target = anchor.getAttribute("href").slice(1);
+    if (!allManagedIds.includes(target) && !sectionIds.includes(target) && !nestedIds.includes(target)) return;
+    event.preventDefault();
+    if (window.location.hash !== `#${target}`) history.pushState(null, "", `#${target}`);
+    applyWorkspace();
+    window.dispatchEvent(new Event("hashchange"));
+  }, true);
+
+  window.addEventListener("hashchange", applyWorkspace);
+  window.addEventListener("popstate", applyWorkspace);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      installCollapseControls();
+      applyWorkspace();
+    }, { once: true });
+  } else {
+    installCollapseControls();
+    applyWorkspace();
+  }
+})();
+
+/* AGENTGUARDAI V11 COMMAND CENTRE NETWORK TELEMETRY */
+(() => {
+    "use strict";
+
+    const dashboard = document.getElementById("dashboard");
+    if (!dashboard || dashboard.querySelector("[data-ag-v11-network-panel]")) return;
+
+    const escapeText = value => String(value ?? "—");
+    const make = (tag, className, value) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (value !== undefined) node.textContent = value;
+        return node;
+    };
+
+    const panel = make("section", "ag-v11-network-panel");
+    panel.dataset.agV11NetworkPanel = "true";
+    panel.setAttribute("aria-labelledby", "agV11NetworkTitle");
+
+    const header = make("div", "ag-v11-network-header");
+    const headingGroup = make("div", "ag-v11-network-heading-group");
+    headingGroup.append(
+        make("span", "ag-command-eyebrow", "NETWORK INTELLIGENCE / LIVE READ-ONLY SIGNAL"),
+        make("h3", "", "Network operations")
+    );
+    const refresh = make("button", "ag-v11-refresh", "Refresh signals");
+    refresh.type = "button";
+    refresh.setAttribute("aria-label", "Refresh network intelligence signals");
+    header.append(headingGroup, refresh);
+
+    const grid = make("div", "ag-v11-network-grid");
+
+    const near = make("article", "ag-v11-network-card ag-v11-near");
+    const nearTop = make("div", "ag-v11-network-card-top");
+    const nearName = make("div", "ag-v11-network-name");
+    nearName.append(make("span", "ag-v11-network-symbol", "N"));
+    const nearTitle = make("div", "");
+    nearTitle.append(make("strong", "", "NEAR Protocol"), make("small", "", "MAINNET · FINALIZED BLOCK"));
+    nearName.append(nearTitle);
+    const nearState = make("span", "ag-v11-state is-checking", "CONNECTING");
+    nearState.id = "agV11NearState";
+    nearTop.append(nearName, nearState);
+
+    const nearMetrics = make("div", "ag-v11-near-metrics");
+    const blockMetric = make("div", "ag-v11-primary-metric");
+    blockMetric.append(make("small", "", "LATEST FINALIZED BLOCK"), make("strong", "", "—"));
+    blockMetric.querySelector("strong").id = "agV11NearBlock";
+    const producerMetric = make("div", "ag-v11-secondary-metric");
+    producerMetric.append(make("small", "", "BLOCK PRODUCER"), make("strong", "", "Awaiting network data"));
+    producerMetric.querySelector("strong").id = "agV11NearProducer";
+    nearMetrics.append(blockMetric, producerMetric);
+
+    const nearFoot = make("div", "ag-v11-network-foot");
+    const shard = make("span", "", "Shard chunks: —");
+    shard.id = "agV11NearShards";
+    const refreshed = make("span", "", "Last update: —");
+    refreshed.id = "agV11NearUpdated";
+    nearFoot.append(shard, refreshed);
+    near.append(nearTop, nearMetrics, nearFoot);
+
+    const bnb = make("article", "ag-v11-network-card ag-v11-bnb ag-v7-command");
+    const bnbTop = make("div", "ag-v11-network-card-top");
+    const bnbName = make("div", "ag-v11-network-name");
+    bnbName.append(make("span", "ag-v11-network-symbol ag-v11-bnb-symbol", "B"));
+
+    const bnbTitle = make("div", "");
+    bnbTitle.append(
+        make("strong", "", "BNB Smart Chain"),
+        make("small", "", "TESTNET · V7 VAULT COMMAND CENTER")
+    );
+
+    bnbName.append(bnbTitle);
+
+    const bnbState = make("span", "ag-v11-state is-checking", "CONNECTING");
+    bnbState.id = "agV7Connection";
+    bnbTop.append(bnbName, bnbState);
+
+    const bnbBody = make("div", "ag-v7-body");
+
+    const vaultHeading = make("div", "ag-v7-vault-heading");
+    vaultHeading.append(
+        make("strong", "", "Personal Security Vault"),
+        make("span", "ag-v7-network-label", "CHAIN ID 97")
+    );
+
+    const verificationPanel = make("section", "ag-v7-verification");
+    verificationPanel.setAttribute("aria-live", "polite");
+
+    const verificationHeader = make("div", "ag-v7-verification-header");
+    const verificationTitle = make("strong", "", "DEPLOYMENT VERIFICATION");
+    const verifyButton = make("button", "ag-v7-verify-button", "Verify Now");
+    verifyButton.id = "agV7VerifyNow";
+    verifyButton.type = "button";
+    verificationHeader.append(verificationTitle, verifyButton);
+
+    const verificationStatus = make("div", "ag-v7-verification-status", "Verification pending");
+    verificationStatus.id = "agV7VerificationStatus";
+
+    const readinessStatus = make("div", "ag-v7-readiness", "Operational readiness: checking");
+    readinessStatus.id = "agV7Readiness";
+
+    const verificationChecks = make("div", "ag-v7-verification-checks");
+    verificationChecks.id = "agV7VerificationChecks";
+
+    const verificationReasons = make("div", "ag-v7-verification-reasons");
+    verificationReasons.id = "agV7VerificationReasons";
+
+    verificationPanel.append(
+        verificationHeader,
+        verificationStatus,
+        readinessStatus,
+        verificationChecks,
+        verificationReasons
+    );
+
+    const balance = make("div", "ag-v7-balance");
+    balance.append(
+        make("small", "", "VAULT BALANCE"),
+        make("strong", "", "Loading...")
+    );
+    balance.querySelector("strong").id = "agV7Balance";
+
+    const bnbMetrics = make("div", "ag-v7-metrics");
+
+    const metricDefinitions = [
+        ["TRANSACTIONS", "agV7Transactions", "—"],
+        ["TRANSACTION LIMIT", "agV7TxLimit", "—"],
+        ["DAILY LIMIT", "agV7DailyLimit", "—"],
+        ["DAILY SPENT", "agV7DailySpent", "—"]
+    ];
+
+    metricDefinitions.forEach(([label, id, value]) => {
+        const item = make("div", "ag-v7-metric");
+        item.append(make("small", "", label), make("strong", "", value));
+        item.querySelector("strong").id = id;
+        bnbMetrics.append(item);
+    });
+
+    const allowance = make("div", "ag-v7-allowance");
+    const allowanceHeading = make("div", "ag-v7-allowance-heading");
+    allowanceHeading.append(
+        make("span", "", "Daily allowance used"),
+        make("strong", "", "—")
+    );
+    allowanceHeading.querySelector("strong").id = "agV7AllowanceText";
+
+    const progressTrack = make("div", "ag-v7-progress-track");
+    const progressBar = make("div", "ag-v7-progress-bar");
+    progressBar.id = "agV7ProgressBar";
+    progressTrack.append(progressBar);
+    allowance.append(allowanceHeading, progressTrack);
+
+    const protection = make("div", "ag-v7-protection");
+
+    const pauseStatus = make("span", "", "Emergency pause: checking");
+    pauseStatus.id = "agV7Pause";
+
+    const recoveryStatus = make("span", "", "Recovery: checking");
+    recoveryStatus.id = "agV7Recovery";
+
+    protection.append(pauseStatus, recoveryStatus);
+
+    const addresses = make("div", "ag-v7-addresses");
+    const owner = make("p", "", "Owner: loading...");
+    owner.id = "agV7Owner";
+
+    const vaultAddress = make("p", "", "Vault: loading...");
+    vaultAddress.id = "agV7VaultAddress";
+
+    addresses.append(owner, vaultAddress);
+
+    const explorerLinks = make("div", "ag-v7-explorer-links");
+
+    const factoryLink = make("a", "", "View Factory on BscScan");
+    factoryLink.href = "https://testnet.bscscan.com/address/0xE570FC4c90224DEd39360539d1b334bAffC9448C";
+    factoryLink.target = "_blank";
+    factoryLink.rel = "noopener noreferrer";
+
+    const vaultLink = make("a", "", "View Vault on BscScan");
+    vaultLink.id = "agV7Explorer";
+    vaultLink.target = "_blank";
+    vaultLink.rel = "noopener noreferrer";
+
+    explorerLinks.append(factoryLink, vaultLink);
+
+    const disclaimer = make(
+        "p",
+        "ag-v7-disclaimer",
+        "Experimental BNB Testnet integration. Read-only monitoring; no transaction signing or execution."
+    );
+
+    bnbBody.append(
+        vaultHeading,
+        verificationPanel,
+        balance,
+        bnbMetrics,
+        allowance,
+        protection,
+        addresses,
+        explorerLinks,
+        disclaimer
+    );
+
+    const bnbFoot = make("div", "ag-v11-network-foot");
+    const bnbUpdated = make("span", "", "Last update: —");
+    bnbUpdated.id = "agV7Updated";
+
+    const bnbAudit = make("span", "", "Independent audit: not completed");
+    bnbFoot.append(bnbUpdated, bnbAudit);
+
+    bnb.append(bnbTop, bnbBody, bnbFoot);
+
+    grid.append(near, bnb);
+    const note = make("p", "ag-v11-network-note",
+        "Network signals are read-only snapshots. A connected network option does not imply full-chain indexing, threat detection coverage or transaction execution.");
+    panel.append(header, grid, note);
+
+    const metrics = dashboard.querySelector(".ag-soc-metrics");
+    if (metrics) metrics.insertAdjacentElement("afterend", panel);
+    else dashboard.prepend(panel);
+
+    const nearStateNode = document.getElementById("agV11NearState");
+    const blockNode = document.getElementById("agV11NearBlock");
+    const producerNode = document.getElementById("agV11NearProducer");
+    const shardsNode = document.getElementById("agV11NearShards");
+    const updatedNode = document.getElementById("agV11NearUpdated");
+    let requestRunning = false;
+    let lastGoodSnapshot = false;
+
+    async function refreshNear() {
+        if (requestRunning || document.hidden) return;
+        requestRunning = true;
+        nearStateNode.textContent = lastGoodSnapshot ? "REFRESHING" : "CONNECTING";
+        nearStateNode.className = "ag-v11-state is-checking";
+        refresh.disabled = true;
+        refresh.textContent = "Refreshing…";
+
+        try {
+            const response = await fetch("/near/network-activity?network=mainnet", {
+                method: "GET",
+                cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success || !result.data) {
+                throw new Error(result.detail || result.error || `Network API returned HTTP ${response.status}`);
+            }
+
+            const data = result.data;
+            const required = ["block_height", "block_hash", "block_producer", "block_timestamp", "shard_chunk_count", "included_chunk_count"];
+            for (const field of required) {
+                if (data[field] === undefined || data[field] === null) {
+                    throw new Error(`Network response missing ${field}`);
+                }
+            }
+            const date = new Date(data.block_timestamp);
+            if (Number.isNaN(date.getTime())) throw new Error("Network timestamp is invalid");
+
+            blockNode.textContent = Number(data.block_height).toLocaleString();
+            producerNode.textContent = escapeText(data.block_producer);
+            producerNode.title = escapeText(data.block_producer);
+            shardsNode.textContent = `Shard chunks: ${Number(data.included_chunk_count).toLocaleString()} / ${Number(data.shard_chunk_count).toLocaleString()} included`;
+            updatedNode.textContent = `Updated: ${new Date().toLocaleTimeString()}`;
+            nearStateNode.textContent = "LIVE · FINALIZED";
+            nearStateNode.className = "ag-v11-state is-live";
+            lastGoodSnapshot = true;
+        } catch (error) {
+            console.warn("AgentGuardAI V11 NEAR telemetry:", error);
+            nearStateNode.textContent = lastGoodSnapshot ? "STALE · RETRYING" : "UNAVAILABLE";
+            nearStateNode.className = "ag-v11-state is-limited";
+            if (!lastGoodSnapshot) {
+                blockNode.textContent = "Unavailable";
+                producerNode.textContent = "No verified snapshot";
+                shardsNode.textContent = "Shard data: unavailable";
+                updatedNode.textContent = "No successful refresh yet";
+            }
+        } finally {
+            requestRunning = false;
+            refresh.disabled = false;
+            refresh.textContent = "Refresh signals";
+        }
+    }
+
+    let bnbRequestRunning = false;
+
+    const bnbOwnerAddress = "0x5c29eF39a552AD27a841925302072503386539E8";
+
+    async function refreshBnb() {
+        if (bnbRequestRunning || document.hidden) return;
+
+        bnbRequestRunning = true;
+        const state = document.getElementById("agV7Connection");
+
+        try {
+            state.textContent = "CONNECTING";
+            state.className = "ag-v11-state is-checking";
+
+            const factoryResponse = await fetch(
+                `/bnb/factory?wallet=${encodeURIComponent(bnbOwnerAddress)}`,
+                { cache: "no-store", headers: { "Accept": "application/json" } }
+            );
+
+            if (!factoryResponse.ok) {
+                throw new Error(`Factory API returned HTTP ${factoryResponse.status}`);
+            }
+
+            const factory = await factoryResponse.json();
+
+            const verificationResponse = await fetch(
+                `/bnb/verification?wallet=${encodeURIComponent(bnbOwnerAddress)}`,
+                {
+                    cache: "no-store",
+                    headers: { "Accept": "application/json" }
+                }
+            );
+
+            if (!verificationResponse.ok) {
+                throw new Error(`Verification API returned HTTP ${verificationResponse.status}`);
+            }
+
+            const verification = await verificationResponse.json();
+
+            if (!["VERIFIED", "FAILED", "PARTIAL"].includes(verification.verification_status)) {
+                throw new Error("Unrecognized verification status.");
+            }
+
+            const verificationNode = document.getElementById("agV7VerificationStatus");
+            const readinessNode = document.getElementById("agV7Readiness");
+            const checksNode = document.getElementById("agV7VerificationChecks");
+            const reasonsNode = document.getElementById("agV7VerificationReasons");
+
+            verificationNode.textContent =
+                `Deployment: ${verification.verification_status}`;
+            verificationNode.className =
+                `ag-v7-verification-status is-${verification.verification_status.toLowerCase()}`;
+
+            readinessNode.textContent =
+                `Operational readiness: ${verification.operationally_ready ? "READY" : "NOT READY"}`;
+            readinessNode.className =
+                `ag-v7-readiness ${verification.operationally_ready ? "is-ready" : "is-not-ready"}`;
+
+            checksNode.replaceChildren();
+
+            if (verification.checks && typeof verification.checks === "object") {
+                Object.entries(verification.checks).forEach(([name, passed]) => {
+                    checksNode.append(make(
+                        "div",
+                        passed ? "ag-v7-check is-passed" : "ag-v7-check is-failed",
+                        `${passed ? "?" : "?"} ${name.replaceAll("_", " ")}`
+                    ));
+                });
+            } else {
+                checksNode.textContent = "Individual checks were not supplied.";
+            }
+
+            reasonsNode.textContent =
+                Array.isArray(verification.reasons) && verification.reasons.length
+                ? `Findings: ${verification.reasons.join(" ? ")}`
+                : "No verification failures reported.";
+
+            if (factory.chain_id !== 97 || !factory.contract_deployed) {
+                throw new Error("BNB Testnet factory verification failed.");
+            }
+
+            if (!factory.has_vault || !factory.vault_address) {
+                throw new Error("No personal vault found for the configured wallet.");
+            }
+
+            const vaultAddress = factory.vault_address;
+
+            const [vaultResponse, securityResponse] = await Promise.all([
+                fetch(`/bnb/vault/${encodeURIComponent(vaultAddress)}`, {
+                    cache: "no-store",
+                    headers: { "Accept": "application/json" }
+                }),
+                fetch(`/bnb/vault/${encodeURIComponent(vaultAddress)}/security`, {
+                    cache: "no-store",
+                    headers: { "Accept": "application/json" }
+                })
+            ]);
+
+            if (!vaultResponse.ok || !securityResponse.ok) {
+                throw new Error("Unable to retrieve complete vault information.");
+            }
+
+            const [vault, security] = await Promise.all([
+                vaultResponse.json(),
+                securityResponse.json()
+            ]);
+
+            if (vault.chain_id !== 97 ||
+                vault.vault_address.toLowerCase() !== vaultAddress.toLowerCase() ||
+                security.vault_address.toLowerCase() !== vaultAddress.toLowerCase() ||
+                vault.owner.toLowerCase() !== bnbOwnerAddress.toLowerCase()) {
+                throw new Error("Vault response verification failed.");
+            }
+
+            const balance = Number(vault.balance_bnb);
+            const dailyLimit = Number(security.daily_limit_bnb);
+            const dailySpent = Number(security.daily_spent_bnb);
+            const txLimit = Number(security.max_transaction_bnb);
+
+            if (![balance, dailyLimit, dailySpent, txLimit].every(Number.isFinite)) {
+                throw new Error("Invalid numerical data returned by the vault API.");
+            }
+
+            const remaining = Math.max(0, dailyLimit - dailySpent);
+            const percentage = dailyLimit > 0
+                ? Math.min(100, (dailySpent / dailyLimit) * 100)
+                : 0;
+
+            document.getElementById("agV7Balance").textContent =
+                `${balance.toFixed(6)} BNB`;
+
+            document.getElementById("agV7Transactions").textContent =
+                Number(vault.transaction_count).toLocaleString();
+
+            document.getElementById("agV7TxLimit").textContent =
+                `${txLimit} BNB`;
+
+            document.getElementById("agV7DailyLimit").textContent =
+                `${dailyLimit} BNB`;
+
+            document.getElementById("agV7DailySpent").textContent =
+                `${dailySpent} BNB`;
+
+            document.getElementById("agV7AllowanceText").textContent =
+                `${dailySpent} / ${dailyLimit} BNB · ${percentage.toFixed(1)}%`;
+
+            document.getElementById("agV7ProgressBar").style.width =
+                `${percentage}%`;
+
+            const pause = document.getElementById("agV7Pause");
+            pause.textContent = vault.paused
+                ? "Emergency pause: ACTIVE"
+                : "Emergency pause: INACTIVE";
+            pause.className = vault.paused ? "is-blocked" : "is-protected";
+
+            const recovery = document.getElementById("agV7Recovery");
+            const zeroAddress = "0x0000000000000000000000000000000000000000";
+            const recoveryPending =
+                security.pending_recovery_recipient.toLowerCase() !== zeroAddress;
+
+            recovery.textContent = recoveryPending
+                ? `Recovery: PENDING · ${security.pending_recovery_recipient}`
+                : "Recovery: No pending request";
+
+            recovery.className = recoveryPending ? "is-blocked" : "is-protected";
+
+            document.getElementById("agV7Owner").textContent =
+                `Owner: ${vault.owner}`;
+
+            document.getElementById("agV7VaultAddress").textContent =
+                `Vault: ${vaultAddress}`;
+
+            const explorer = document.getElementById("agV7Explorer");
+            explorer.href =
+                `https://testnet.bscscan.com/address/${encodeURIComponent(vaultAddress)}`;
+
+            state.textContent = "LIVE · VERIFIED";
+            state.className = "ag-v11-state is-live";
+
+            document.getElementById("agV7Updated").textContent =
+                `Updated: ${new Date().toLocaleTimeString()}`;
+
+        } catch (error) {
+            console.warn("AgentGuardAI V7 dashboard:", error);
+
+            state.textContent = "UNAVAILABLE";
+            state.className = "ag-v11-state is-limited";
+        } finally {
+            bnbRequestRunning = false;
+        }
+    }
+
+    const verifyNowButton = document.getElementById("agV7VerifyNow");
+    if (verifyNowButton) {
+        verifyNowButton.addEventListener("click", () => refreshBnb());
+    }
+
+    refreshBnb();
+    window.setInterval(() => {
+        if (!document.hidden) refreshBnb();
+    }, 60000);
+    refresh.addEventListener("click", refreshNear);
+    refreshNear();
+    window.setInterval(() => {
+        if (!document.hidden) refreshNear();
+    }, 60000);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshNear();
+    });
+})();
+// AGENTGUARDAI V12 WORKSPACE EXPERIENCE
+// Persistent, accessible section collapse and sidebar group preferences.
+(() => {
+  "use strict";
+  const marker = "data-ag-v12-state-ready";
+  if (document.documentElement.hasAttribute(marker)) return;
+  document.documentElement.setAttribute(marker, "true");
+  const safeGet = key => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+  const safeSet = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
+
+  function installPersistentCollapse() {
+    document.querySelectorAll(".ag-v10-collapse-toggle").forEach((button, index) => {
+      const section = button.closest("[data-ag-v10-collapse='true']");
+      const body = section && section.querySelector(":scope > .ag-v10-collapsible-body");
+      if (!section || !body) return;
+      const id = section.id || `section-${index}`;
+      const key = `agV12:collapse:${id}`;
+      const heading = button.parentElement;
+      const headingId = heading.id || `agV12Heading-${id}`;
+      heading.id = headingId;
+      const bodyId = body.id || `agV12Body-${id}`;
+      body.id = bodyId;
+      button.setAttribute("aria-controls", bodyId);
+      button.setAttribute("aria-label", `Toggle ${id.replace(/-/g, " ")} contents`);
+      const saved = safeGet(key);
+      if (saved === "collapsed" || saved === "expanded") {
+        const collapsed = saved === "collapsed";
+        body.hidden = collapsed;
+        button.setAttribute("aria-expanded", String(!collapsed));
+        const label = button.querySelector("span:last-child");
+        const icon = button.querySelector(".ag-v10-collapse-icon");
+        if (label) label.textContent = collapsed ? "Expand contents" : "Collapse contents";
+        if (icon) icon.textContent = collapsed ? "+" : "−";
+      }
+      if (button.dataset.agV12Bound === "true") return;
+      button.dataset.agV12Bound = "true";
+      button.addEventListener("click", () => {
+        window.setTimeout(() => safeSet(key, body.hidden ? "collapsed" : "expanded"), 0);
+      });
+    });
+  }
+
+  function installPersistentNavGroups() {
+    document.querySelectorAll("#mainSidebar nav details.nav-group").forEach((group, index) => {
+      const summary = group.querySelector(":scope > summary");
+      if (!summary) return;
+      const label = (summary.textContent || `group-${index}`).trim().toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const key = `agV12:nav:${label}`;
+      const saved = safeGet(key);
+      if (saved === "open") group.open = true;
+      if (saved === "closed") group.open = false;
+      if (group.dataset.agV12Bound === "true") return;
+      group.dataset.agV12Bound = "true";
+      group.addEventListener("toggle", () => safeSet(key, group.open ? "open" : "closed"));
+    });
+  }
+
+  function init() {
+    installPersistentCollapse();
+    installPersistentNavGroups();
+    if (!window.location.hash) {
+      const link = document.querySelector('#mainSidebar nav a[href="#dashboard"]');
+      if (link) link.setAttribute("aria-current", "page");
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+  else init();
+})();
+
+// AGENTGUARDAI V13 SECURITY INTELLIGENCE
+// ======================================
+(function () {
+    "use strict";
+    if (document.getElementById("agV13SecurityIntelligence")) return;
+
+    const dashboard = document.getElementById("dashboard");
+    if (!dashboard) return;
+
+    const panel = document.createElement("section");
+    panel.id = "agV13SecurityIntelligence";
+    panel.className = "ag-v13-intel";
+    panel.setAttribute("aria-labelledby", "agV13Title");
+
+    panel.innerHTML = `
+      <div class="ag-v13-head">
+        <div>
+          <span class="ag-v13-kicker">SECURITY INTELLIGENCE / V13</span>
+          <h3 id="agV13Title">Risk intelligence overview</h3>
+          <p>Evidence-led summary of recorded transaction assessments. This is not a network-wide threat feed.</p>
+        </div>
+        <button type="button" id="agV13Refresh" class="ag-v13-refresh">Refresh data</button>
+      </div>
+      <div class="ag-v13-source" id="agV13Source" role="status" aria-live="polite">Waiting for transaction history…</div>
+      <div class="ag-v13-metrics">
+        <article><span>RECORDS LOADED</span><strong id="agV13Total">—</strong><small>Latest available records</small></article>
+        <article class="ag-v13-high"><span>HIGH RISK</span><strong id="agV13High">—</strong><small>Risk score ≥ 70</small></article>
+        <article class="ag-v13-medium"><span>MEDIUM RISK</span><strong id="agV13Medium">—</strong><small>Risk score 40–69</small></article>
+        <article class="ag-v13-low"><span>LOWER RISK</span><strong id="agV13Low">—</strong><small>Risk score &lt; 40</small></article>
+      </div>
+      <div class="ag-v13-grid">
+        <article class="ag-v13-card">
+          <div class="ag-v13-card-head"><h4>Risk distribution</h4><span>Based on loaded records</span></div>
+          <div class="ag-v13-bars" id="agV13Bars">
+            <p class="ag-v13-empty">No assessment data loaded.</p>
+          </div>
+        </article>
+        <article class="ag-v13-card">
+          <div class="ag-v13-card-head"><h4>Recent security events</h4><span>Latest 6 records</span></div>
+          <div class="ag-v13-timeline" id="agV13Timeline">
+            <p class="ag-v13-empty">No assessment data loaded.</p>
+          </div>
+        </article>
+      </div>
+      <p class="ag-v13-footnote">Risk bands reflect the backend's recorded numeric risk_score only. They do not independently confirm malicious activity. No new scans, wallet actions, signatures or transactions are initiated by this panel.</p>
+    `;
+
+    dashboard.appendChild(panel);
+
+    const byId = id => document.getElementById(id);
+    const setText = (id, value) => { const el = byId(id); if (el) el.textContent = String(value); };
+    const safeDate = value => {
+        if (!value) return "Time not supplied";
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+    };
+
+    function makeBar(label, count, total, cssClass) {
+        const row = document.createElement("div");
+        row.className = "ag-v13-bar-row";
+        const top = document.createElement("div");
+        top.className = "ag-v13-bar-label";
+        const name = document.createElement("span");
+        name.textContent = label;
+        const value = document.createElement("strong");
+        value.textContent = count + " / " + total;
+        top.append(name, value);
+        const track = document.createElement("div");
+        track.className = "ag-v13-track";
+        const fill = document.createElement("span");
+        fill.className = "ag-v13-fill " + cssClass;
+        fill.style.width = (total ? Math.round(count / total * 100) : 0) + "%";
+        track.appendChild(fill);
+        row.append(top, track);
+        return row;
+    }
+
+    function render(transactions) {
+        const valid = transactions.filter(item => Number.isFinite(Number(item.risk_score)));
+        const high = valid.filter(item => Number(item.risk_score) >= 70);
+        const medium = valid.filter(item => Number(item.risk_score) >= 40 && Number(item.risk_score) < 70);
+        const low = valid.filter(item => Number(item.risk_score) < 40);
+
+        setText("agV13Total", transactions.length);
+        setText("agV13High", high.length);
+        setText("agV13Medium", medium.length);
+        setText("agV13Low", low.length);
+
+        const bars = byId("agV13Bars");
+        bars.replaceChildren();
+        if (!valid.length) {
+            const empty = document.createElement("p");
+            empty.className = "ag-v13-empty";
+            empty.textContent = "No numeric risk scores are available in the loaded records.";
+            bars.appendChild(empty);
+        } else {
+            bars.append(
+                makeBar("High", high.length, valid.length, "is-high"),
+                makeBar("Medium", medium.length, valid.length, "is-medium"),
+                makeBar("Lower", low.length, valid.length, "is-low")
+            );
+        }
+
+        const timeline = byId("agV13Timeline");
+        timeline.replaceChildren();
+        const recent = transactions.slice(0, 6);
+        if (!recent.length) {
+            const empty = document.createElement("p");
+            empty.className = "ag-v13-empty";
+            empty.textContent = "No transaction assessments have been recorded yet.";
+            timeline.appendChild(empty);
+        }
+        recent.forEach(item => {
+            const row = document.createElement("div");
+            row.className = "ag-v13-event";
+            const marker = document.createElement("span");
+            const score = Number(item.risk_score);
+            marker.className = "ag-v13-event-dot " + (score >= 70 ? "is-high" : score >= 40 ? "is-medium" : "is-low");
+            const body = document.createElement("div");
+            const title = document.createElement("strong");
+            title.textContent = item.transaction_id || "Transaction assessment";
+            const detail = document.createElement("small");
+            detail.textContent = [
+                String(item.network || "Network unavailable").toUpperCase(),
+                String(item.decision || "Decision unavailable"),
+                Number.isFinite(score) ? "Risk " + score + "/100" : "Risk score unavailable",
+                safeDate(item.created_at || item.timestamp || item.created)
+            ].join(" · ");
+            body.append(title, detail);
+            row.append(marker, body);
+            timeline.appendChild(row);
+        });
+    }
+
+    async function refresh() {
+        const button = byId("agV13Refresh");
+        button.disabled = true;
+        setText("agV13Source", "Loading recorded assessment history…");
+        try {
+            const response = await fetch("/transactions/history?limit=8", {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            const data = await response.json();
+            if (response.status === 401) {
+                setText("agV13Source", "Private history requires authentication. No private records are displayed.");
+                render([]);
+                return;
+            }
+            if (!response.ok) throw new Error(data.detail || "History endpoint unavailable.");
+            const records = Array.isArray(data.transactions) ? data.transactions : [];
+            render(records);
+            setText("agV13Source", "Source: transaction history API · " + records.length + " record(s) returned · Updated " + new Date().toLocaleTimeString());
+        } catch (error) {
+            setText("agV13Source", "Assessment history unavailable: " + (error.message || "Unknown error"));
+            render([]);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    byId("agV13Refresh").addEventListener("click", refresh);
+    refresh();
+    window.setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+})();
+
+// AGENTGUARDAI V14 THREAT INVESTIGATION
+// =====================================
+(function () {
+    "use strict";
+    if (document.getElementById("agV14Investigation")) return;
+
+    const dashboard = document.getElementById("dashboard");
+    if (!dashboard) return;
+
+    const root = document.createElement("section");
+    root.id = "agV14Investigation";
+    root.className = "ag-v14-investigation";
+    root.setAttribute("aria-labelledby", "agV14Title");
+    root.innerHTML = `
+      <div class="ag-v14-heading">
+        <div>
+          <span class="ag-v14-kicker">SECURITY INTELLIGENCE / V14</span>
+          <h3 id="agV14Title">Threat investigation</h3>
+          <p>Inspect recorded assessments, evidence and recommended next steps. Select an event to open its investigation record.</p>
+        </div>
+        <button type="button" id="agV14Refresh" class="ag-v14-button">Refresh records</button>
+      </div>
+      <div id="agV14Status" class="ag-v14-status" role="status" aria-live="polite">Loading assessment records…</div>
+      <div class="ag-v14-layout">
+        <section class="ag-v14-list-card" aria-label="Recorded assessments">
+          <div class="ag-v14-list-head">
+            <h4>Recorded assessments</h4>
+            <label class="ag-v14-filter">Risk level
+              <select id="agV14Filter">
+                <option value="all">All records</option>
+                <option value="high">High (70–100)</option>
+                <option value="medium">Medium (40–69)</option>
+                <option value="low">Lower (0–39)</option>
+              </select>
+            </label>
+          </div>
+          <div id="agV14Records" class="ag-v14-records"><p class="ag-v14-empty">Loading…</p></div>
+        </section>
+        <section class="ag-v14-detail-card" aria-label="Selected assessment investigation">
+          <div class="ag-v14-detail-head">
+            <div><span class="ag-v14-kicker">INVESTIGATION RECORD</span><h4 id="agV14DetailTitle">Select an assessment</h4></div>
+            <span id="agV14RiskBadge" class="ag-v14-risk-badge">NO RECORD</span>
+          </div>
+          <div id="agV14Detail" class="ag-v14-detail">
+            <p class="ag-v14-empty">Choose a recorded assessment on the left to inspect its available evidence.</p>
+          </div>
+        </section>
+      </div>
+      <p class="ag-v14-disclaimer">Investigation content is limited to fields returned by the transaction-history API. A risk score or rule finding is an indicator for review, not proof of malicious intent. Recommendations are guidance, not an automatic action. This panel does not scan new addresses, connect wallets, sign messages or submit transactions.</p>
+    `;
+    dashboard.appendChild(root);
+
+    const $ = id => document.getElementById(id);
+    let records = [];
+    let selectedId = null;
+
+    function safeText(value, fallback = "Not provided") {
+        if (value === null || value === undefined || value === "") return fallback;
+        if (typeof value === "object") return JSON.stringify(value);
+        return String(value);
+    }
+    function dateText(value) {
+        if (!value) return "Date unavailable";
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+    }
+    function scoreOf(item) {
+        const n = Number(item && item.risk_score);
+        return Number.isFinite(n) ? n : null;
+    }
+    function bandOf(score) {
+        if (score === null) return "unknown";
+        if (score >= 70) return "high";
+        if (score >= 40) return "medium";
+        return "low";
+    }
+    function appendField(parent, label, value) {
+        const box = document.createElement("div");
+        box.className = "ag-v14-field";
+        const heading = document.createElement("span");
+        heading.textContent = label;
+        const content = document.createElement("p");
+        content.textContent = safeText(value);
+        box.append(heading, content);
+        parent.appendChild(box);
+    }
+    function appendList(parent, label, values, emptyMessage) {
+        const section = document.createElement("section");
+        section.className = "ag-v14-evidence";
+        const heading = document.createElement("h5");
+        heading.textContent = label;
+        section.appendChild(heading);
+        const list = document.createElement("ul");
+        const items = Array.isArray(values) ? values : (values ? [values] : []);
+        if (!items.length) {
+            const li = document.createElement("li");
+            li.className = "ag-v14-muted";
+            li.textContent = emptyMessage;
+            list.appendChild(li);
+        } else {
+            items.forEach(value => {
+                const li = document.createElement("li");
+                li.textContent = typeof value === "string" ? value : JSON.stringify(value);
+                list.appendChild(li);
+            });
+        }
+        section.appendChild(list);
+        parent.appendChild(section);
+    }
+
+    function showDetail(item) {
+        selectedId = String(item.transaction_id || item.id || "");
+        const score = scoreOf(item);
+        const band = bandOf(score);
+        $("agV14DetailTitle").textContent = safeText(item.transaction_id, "Transaction assessment");
+        const badge = $("agV14RiskBadge");
+        badge.textContent = score === null ? "SCORE UNAVAILABLE" : band.toUpperCase() + " · " + score + "/100";
+        badge.className = "ag-v14-risk-badge is-" + band;
+
+        const detail = $("agV14Detail");
+        detail.replaceChildren();
+
+        const summary = document.createElement("div");
+        summary.className = "ag-v14-summary";
+        const scoreLine = document.createElement("strong");
+        scoreLine.textContent = score === null ? "No numeric risk score supplied" : "Recorded risk score: " + score + "/100";
+        const explain = document.createElement("p");
+        explain.textContent = score === null
+            ? "The API did not provide a numeric risk score for this record."
+            : band === "high"
+                ? "This record falls in the high review band (70–100). Review the evidence below before taking any action."
+                : band === "medium"
+                    ? "This record falls in the medium review band (40–69). Check the recorded signals and transaction context."
+                    : "This record falls in the lower review band (0–39). Lower score does not guarantee that an interaction is safe.";
+        summary.append(scoreLine, explain);
+        detail.appendChild(summary);
+
+        const grid = document.createElement("div");
+        grid.className = "ag-v14-fields";
+        appendField(grid, "Network", safeText(item.network, "Unknown").toUpperCase());
+        appendField(grid, "Decision", item.decision);
+        appendField(grid, "Execution status", item.execution_status ? String(item.execution_status).replaceAll("_", " ") : null);
+        appendField(grid, "Amount", item.amount);
+        appendField(grid, "Recipient address", item.recipient_address);
+        appendField(grid, "Assessed at", dateText(item.assessed_at || item.created_at || item.timestamp));
+        detail.appendChild(grid);
+
+        // Universal transaction explorer and internal security evidence.
+        const evidencePanel = document.createElement("section");
+        evidencePanel.className = "ag-v14-summary";
+
+        const isBlocked = Boolean(
+            item.evidence_id ||
+            item.decision === "BLOCK" ||
+            item.execution_status === "BLOCKED"
+        );
+
+        if (isBlocked) {
+            const heading = document.createElement("strong");
+            heading.textContent = "BLOCKED — SECURITY EVIDENCE";
+            evidencePanel.appendChild(heading);
+
+            const evidenceId = document.createElement("p");
+            evidenceId.textContent = "Evidence ID: " +
+                safeText(item.evidence_id, "Evidence reference unavailable");
+            evidencePanel.appendChild(evidenceId);
+
+            const reason = document.createElement("p");
+            reason.textContent = "Blocking reason: " +
+                safeText(item.blocking_reason, "See recorded reasons below");
+            evidencePanel.appendChild(reason);
+
+            const explanation = document.createElement("p");
+            explanation.textContent =
+                "This transaction was blocked before broadcast. This is an AgentGuardAI security record, not an on-chain transaction.";
+            evidencePanel.appendChild(explanation);
+        }
+
+        if (item.chain_id !== null && item.chain_id !== undefined) {
+            const chain = document.createElement("p");
+            chain.textContent = "Chain ID: " + String(item.chain_id);
+            evidencePanel.appendChild(chain);
+        }
+
+        // Only allow known HTTPS explorer hosts.
+        if (typeof item.explorer_url === "string" && item.explorer_url) {
+            try {
+                const parsed = new URL(item.explorer_url);
+                const allowedHosts = new Set([
+                    "etherscan.io",
+                    "sepolia.etherscan.io",
+                    "bscscan.com",
+                    "testnet.bscscan.com",
+                    "polygonscan.com",
+                    "amoy.polygonscan.com",
+                    "arbiscan.io",
+                    "sepolia.arbiscan.io",
+                    "optimistic.etherscan.io",
+                    "sepolia-optimism.etherscan.io",
+                    "basescan.org",
+                    "sepolia.basescan.org",
+                    "snowtrace.io",
+                    "testnet.snowtrace.io",
+                    "nearblocks.io",
+                    "testnet.nearblocks.io"
+                ]);
+
+                if (parsed.protocol === "https:" && allowedHosts.has(parsed.hostname)) {
+                    const link = document.createElement("a");
+                    link.href = parsed.href;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = "View on Blockchain Explorer ↗";
+                    link.className = "ag-v14-explorer-link";
+                    evidencePanel.appendChild(link);
+                }
+            } catch (_) {
+                // Invalid or untrusted explorer URL: do not render a link.
+            }
+        }
+
+        if (evidencePanel.childNodes.length) {
+            detail.appendChild(evidencePanel);
+        }
+
+        appendList(detail, "Recorded reasons / signals", item.reasons || item.findings, "No reason or finding details were included in this history record.");
+        appendList(detail, "Recorded recommendations", item.recommendations, "No recommendations were included in this history record.");
+
+        const footer = document.createElement("p");
+        footer.className = "ag-v14-record-note";
+        footer.textContent = "Assessment ID: " + safeText(item.transaction_id || item.id, "Not supplied") + ". Details shown only when present in the API response.";
+        detail.appendChild(footer);
+
+        renderRecords();
+    }
+
+    function renderRecords() {
+        const list = $("agV14Records");
+        const filter = $("agV14Filter").value;
+        const filtered = records.filter(item => filter === "all" || bandOf(scoreOf(item)) === filter);
+        list.replaceChildren();
+        if (!filtered.length) {
+            const empty = document.createElement("p");
+            empty.className = "ag-v14-empty";
+            empty.textContent = records.length ? "No records match this risk filter." : "No transaction assessments have been recorded.";
+            list.appendChild(empty);
+            return;
+        }
+        filtered.forEach(item => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "ag-v14-record" + (String(item.transaction_id || item.id || "") === selectedId ? " is-selected" : "");
+            const top = document.createElement("span");
+            top.className = "ag-v14-record-top";
+            const title = document.createElement("strong");
+            title.textContent = safeText(item.transaction_id, "Transaction assessment");
+            const score = scoreOf(item);
+            const badge = document.createElement("em");
+            badge.className = "ag-v14-mini-badge is-" + bandOf(score);
+            badge.textContent = score === null ? "N/A" : score + "/100";
+            top.append(title, badge);
+            const meta = document.createElement("small");
+            meta.textContent = safeText(item.network, "Unknown network").toUpperCase() + " · " + safeText(item.decision, "Decision unavailable") + " · " + dateText(item.assessed_at || item.created_at || item.timestamp);
+            button.append(top, meta);
+            button.addEventListener("click", () => showDetail(item));
+            list.appendChild(button);
+        });
+    }
+
+    async function refresh() {
+        const button = $("agV14Refresh");
+        button.disabled = true;
+        $("agV14Status").textContent = "Loading recorded assessments…";
+        try {
+            const response = await fetch("/transactions/history?limit=50", {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            const data = await response.json();
+            if (response.status === 401) {
+                records = [];
+                renderRecords();
+                $("agV14Detail").textContent = "Sign in to view private transaction history. Public or anonymous assessments are not shown here.";
+                $("agV14Status").textContent = "Authentication required for private history.";
+                return;
+            }
+            if (!response.ok) throw new Error(data.detail || "Transaction history unavailable.");
+            records = Array.isArray(data.transactions) ? data.transactions : [];
+            $("agV14Status").textContent = records.length + " recorded assessment(s) loaded · Updated " + new Date().toLocaleTimeString();
+            renderRecords();
+            const stillSelected = records.find(item => String(item.transaction_id || item.id || "") === selectedId);
+            if (stillSelected) showDetail(stillSelected);
+            else if (records.length) showDetail(records[0]);
+            else {
+                $("agV14DetailTitle").textContent = "No assessment selected";
+                $("agV14RiskBadge").textContent = "NO RECORD";
+                $("agV14Detail").textContent = "No transaction assessments have been recorded yet.";
+            }
+        } catch (error) {
+            $("agV14Status").textContent = "Unable to load investigation records: " + (error.message || "Unknown error");
+            records = [];
+            renderRecords();
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    $("agV14Refresh").addEventListener("click", refresh);
+    $("agV14Filter").addEventListener("change", renderRecords);
+    refresh();
+    window.setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+})();
+
+
+// AGENTGUARDAI_V15_HEADER_ACCESS
+// Header shortcuts reuse existing account and wallet flows; no duplicate auth logic.
+(() => {
+    const accountLink = document.getElementById("agV15AccountLink");
+    const walletButton = document.getElementById("agV15WalletConnect");
+    const walletIndicator = document.getElementById("agV15WalletIndicator");
+    const existingWalletButton = document.getElementById("ag-connect-wallet");
+    const walletAccount = document.getElementById("ag-wallet-account");
+
+    if (walletButton && existingWalletButton) {
+        walletButton.addEventListener("click", () => {
+            existingWalletButton.click();
+        });
+    }
+
+    const syncWalletLabel = () => {
+        const label = walletAccount ? walletAccount.textContent.trim() : "";
+        const labelMatch = label.match(/0x[a-fA-F0-9]{6,}/);
+        const providerAddress = window.ethereum?.selectedAddress || "";
+        const address = labelMatch?.[0] ||
+            (/^0x[a-fA-F0-9]{6,}$/i.test(providerAddress) ? providerAddress : "");
+
+        const connected = Boolean(address);
+        const display = connected
+            ? (labelMatch ? label : `${address.slice(0, 6)}…${address.slice(-4)}`)
+            : "Wallet not connected";
+
+        if (walletIndicator) walletIndicator.textContent = display;
+        if (walletButton) {
+            walletButton.textContent = connected ? "Wallet Connected" : "Connect Wallet";
+            walletButton.setAttribute(
+                "aria-label",
+                connected ? "Wallet connected. Open wallet authorization section" : "Connect EVM wallet"
+            );
+        }
+    };
+
+    if (walletButton && existingWalletButton) {
+        existingWalletButton.addEventListener("click", () => window.setTimeout(syncWalletLabel, 250));
+    }
+    if (walletAccount && typeof MutationObserver !== "undefined") {
+        new MutationObserver(syncWalletLabel).observe(walletAccount, { childList: true, subtree: true, characterData: true });
+    }
+    if (window.ethereum && typeof window.ethereum.on === "function") {
+        window.ethereum.on("accountsChanged", () => window.setTimeout(syncWalletLabel, 100));
+        window.ethereum.on("chainChanged", () => window.setTimeout(syncWalletLabel, 100));
+    }
+    syncWalletLabel();
+})();
+
+
+
+// AGENTGUARDAI_V15_1_AUTHENTICATED_HEADER
+// Server-verified account state controls header actions. Wallet status remains visible.
+(() => {
+    const accessActions = document.querySelector(".ag-v15-access-actions");
+    const accountLink = document.getElementById("agV15AccountLink");
+    const walletButton = document.getElementById("agV15WalletConnect");
+    const walletIndicator = document.getElementById("agV15WalletIndicator");
+    const existingLogout = document.getElementById("logoutAccount");
+    if (!accessActions || !accountLink || !walletButton || !existingLogout) return;
+
+    let headerLogout = document.getElementById("agV15HeaderLogout");
+    if (!headerLogout) {
+        headerLogout = document.createElement("button");
+        headerLogout.type = "button";
+        headerLogout.id = "agV15HeaderLogout";
+        headerLogout.className = "ag-v15-header-button ag-v15-logout-button";
+        headerLogout.textContent = "Log out";
+        headerLogout.hidden = true;
+        headerLogout.addEventListener("click", () => existingLogout.click());
+        accessActions.appendChild(headerLogout);
+    }
+
+    const setAuthenticated = (authenticated) => {
+        accountLink.hidden = authenticated;
+        walletButton.hidden = authenticated;
+        headerLogout.hidden = !authenticated;
+        accessActions.classList.toggle("ag-v15-authenticated", authenticated);
+        if (walletIndicator) walletIndicator.hidden = false;
+    };
+
+    const refreshAuthState = async () => {
+        try {
+            const response = await fetch("/auth/me", {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            setAuthenticated(response.ok);
+        } catch (_) {
+            // If session state cannot be verified, retain signed-out controls.
+            setAuthenticated(false);
+        }
+    };
+
+    // Existing authentication handlers run first; refresh after they complete.
+    const loginButton = document.getElementById("loginAccount");
+    if (loginButton) loginButton.addEventListener("click", () => window.setTimeout(refreshAuthState, 500));
+    existingLogout.addEventListener("click", () => window.setTimeout(refreshAuthState, 500));
+
+    window.addEventListener("pageshow", refreshAuthState);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshAuthState();
+    });
+    refreshAuthState();
+})();
+
+
+
+// AGENTGUARDAI_V15_2_WALLET_PENDING_VISIBILITY
+// Account login hides account entry only. Wallet connect remains until an EVM account is connected.
+(() => {
+    const accountLink = document.getElementById("agV15AccountLink");
+    const walletButton = document.getElementById("agV15WalletConnect");
+    const walletIndicator = document.getElementById("agV15WalletIndicator");
+    const logoutButton = document.getElementById("agV15HeaderLogout");
+    const existingWalletButton = document.getElementById("ag-connect-wallet");
+    const walletAccount = document.getElementById("ag-wallet-account");
+    if (!accountLink || !walletButton || !logoutButton) return;
+
+    let authenticated = false;
+    let walletConnected = false;
+
+    const detectWallet = () => {
+        const label = walletAccount ? walletAccount.textContent.trim() : "";
+        const labelMatch = label.match(/0x[a-fA-F0-9]{6,}/);
+        const providerAddress = window.ethereum?.selectedAddress || "";
+        const address = labelMatch?.[0] ||
+            (/^0x[a-fA-F0-9]{6,}$/i.test(providerAddress) ? providerAddress : "");
+
+        walletConnected = Boolean(address);
+
+        if (walletIndicator) {
+            walletIndicator.hidden = false;
+            walletIndicator.textContent = walletConnected
+                ? (labelMatch ? label : `${address.slice(0, 6)}…${address.slice(-4)}`)
+                : "Wallet not connected";
+        }
+
+        walletButton.hidden = walletConnected;
+        walletButton.textContent = walletConnected ? "Wallet Connected" : "Connect Wallet";
+    };
+
+    const applyHeaderState = () => {
+        accountLink.hidden = authenticated;
+        logoutButton.hidden = !authenticated;
+        detectWallet();
+    };
+
+    const refreshAccountState = async () => {
+        try {
+            const response = await fetch("/auth/me", {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            authenticated = response.ok;
+        } catch (_) {
+            authenticated = false;
+        }
+        applyHeaderState();
+    };
+
+    if (walletButton && existingWalletButton) {
+        walletButton.addEventListener("click", () => {
+            // Keep the header action visible until the existing connection flow reports an account.
+            window.setTimeout(detectWallet, 300);
+            window.setTimeout(detectWallet, 1000);
+            window.setTimeout(detectWallet, 2200);
+        });
+        existingWalletButton.addEventListener("click", () => {
+            window.setTimeout(detectWallet, 300);
+            window.setTimeout(detectWallet, 1000);
+            window.setTimeout(detectWallet, 2200);
+        });
+    }
+
+    if (walletAccount && typeof MutationObserver !== "undefined") {
+        new MutationObserver(detectWallet).observe(walletAccount, {
+            childList: true, subtree: true, characterData: true
+        });
+    }
+    if (window.ethereum && typeof window.ethereum.on === "function") {
+        window.ethereum.on("accountsChanged", () => window.setTimeout(detectWallet, 150));
+        window.ethereum.on("chainChanged", () => window.setTimeout(detectWallet, 250));
+    }
+
+    window.addEventListener("pageshow", refreshAccountState);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshAccountState();
+    });
+    refreshAccountState();
+    // Reconcile with the earlier V15.1 handler, which hid Connect Wallet on login.
+    window.setInterval(applyHeaderState, 1200);
+})();
+
+
+
+// AGENTGUARDAI_V15_3_HIDE_AUTH_CARD
+// Hide only the email/password account-access card after server-confirmed login.
+// Keep email verification and Approval Key/recovery areas untouched.
+(() => {
+    const accountCard = document.getElementById("account-access");
+    const headerLogout = document.getElementById("agV15HeaderLogout");
+    const headerLogin = document.getElementById("agV15AccountLink");
+    if (!accountCard) return;
+
+    let loggedIn = false;
+    let requestInFlight = false;
+
+    const render = () => {
+        accountCard.hidden = loggedIn;
+        accountCard.setAttribute("aria-hidden", loggedIn ? "true" : "false");
+        if (headerLogout) headerLogout.hidden = !loggedIn;
+        if (headerLogin) headerLogin.hidden = loggedIn;
+    };
+
+    const checkSession = async () => {
+        if (requestInFlight) return;
+        requestInFlight = true;
+        try {
+            const response = await fetch("/auth/me", {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            loggedIn = response.ok;
+        } catch (_) {
+            // Fail open for the sign-in form if session status cannot be confirmed.
+            loggedIn = false;
+        } finally {
+            requestInFlight = false;
+            render();
+        }
+    };
+
+    const loginButton = document.getElementById("loginAccount");
+    const registerButton = document.getElementById("registerAccount");
+    const logoutButton = document.getElementById("logoutAccount");
+
+    if (loginButton) loginButton.addEventListener("click", () => window.setTimeout(checkSession, 600));
+    if (registerButton) registerButton.addEventListener("click", () => window.setTimeout(checkSession, 600));
+    if (logoutButton) logoutButton.addEventListener("click", () => window.setTimeout(checkSession, 600));
+    if (headerLogout) headerLogout.addEventListener("click", () => window.setTimeout(checkSession, 700));
+
+    window.addEventListener("pageshow", checkSession);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) checkSession();
+    });
+    checkSession();
+})();
+
+
+
+// AGENTGUARDAI_V16_AUTH_STATUS_BADGE
+// Show a server-confirmed account status after login instead of the login/signup action.
+// Wallet connection visibility remains independent from account authentication.
+(() => {
+    const actions = document.querySelector(".ag-v15-access-actions");
+    const accountLink = document.getElementById("agV15AccountLink");
+    const walletButton = document.getElementById("agV15WalletConnect");
+    const walletIndicator = document.getElementById("agV15WalletIndicator");
+    const headerLogout = document.getElementById("agV15HeaderLogout");
+    if (!actions || !accountLink || !walletButton || !headerLogout) return;
+
+    let accountStatus = document.getElementById("agV15AccountStatus");
+    if (!accountStatus) {
+        accountStatus = document.createElement("span");
+        accountStatus.id = "agV15AccountStatus";
+        accountStatus.className = "ag-v15-account-status";
+        accountStatus.setAttribute("role", "status");
+        accountStatus.setAttribute("aria-live", "polite");
+        accountStatus.textContent = "Account Active";
+        actions.insertBefore(accountStatus, accountLink);
+    }
+
+    let checking = false;
+    let lastAuthenticated = null;
+
+    const render = (authenticated) => {
+        accountLink.hidden = authenticated;
+        accountStatus.hidden = !authenticated;
+        headerLogout.hidden = !authenticated;
+
+        // Do not couple wallet availability to account login.
+        // Wallet button visibility remains under the existing wallet-state logic.
+        if (walletIndicator) walletIndicator.hidden = false;
+
+        actions.classList.toggle("ag-v15-authenticated", authenticated);
+        actions.classList.toggle("ag-v15-account-active", authenticated);
+        lastAuthenticated = authenticated;
+    };
+
+    const refreshSession = async () => {
+        if (checking) return;
+        checking = true;
+        try {
+            const response = await fetch("/auth/me", {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            // The backend session endpoint is authoritative. Registration alone
+            // does not mark an account active until a valid session exists.
+            render(response.ok);
+        } catch (_) {
+            // Fail closed for the status badge, but restore sign-in access.
+            render(false);
+        } finally {
+            checking = false;
+        }
+    };
+
+    const scheduleRefresh = (delay) => window.setTimeout(refreshSession, delay);
+
+    const loginButton = document.getElementById("loginAccount");
+    const registerButton = document.getElementById("registerAccount");
+    const formLogout = document.getElementById("logoutAccount");
+
+    if (loginButton) loginButton.addEventListener("click", () => scheduleRefresh(700));
+    if (registerButton) registerButton.addEventListener("click", () => scheduleRefresh(700));
+    if (formLogout) formLogout.addEventListener("click", () => scheduleRefresh(700));
+    headerLogout.addEventListener("click", () => scheduleRefresh(800));
+
+    window.addEventListener("pageshow", refreshSession);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshSession();
+    });
+
+    // If another existing auth script updates header state, reconcile after it.
+    refreshSession();
+})();
+
+
+
+// AGENTGUARDAI_V16_3_REMOVE_SYSTEM_ONLINE
+// Hide only the decorative "System Online" badge; do not alter account or wallet controls.
+(() => {
+    const hideSystemOnline = () => {
+        const knownSelectors = [
+            "#systemStatus",
+            "#system-status",
+            ".system-status",
+            ".system-online",
+            ".system-online-status",
+            "[data-system-status]"
+        ];
+
+        knownSelectors.forEach((selector) => {
+            document.querySelectorAll(selector).forEach((element) => {
+                element.hidden = true;
+                element.setAttribute("aria-hidden", "true");
+                element.style.setProperty("display", "none", "important");
+            });
+        });
+
+        // Fallback for markup where the status element has no stable ID/class.
+        // Match only an element whose complete visible text is exactly "System Online".
+        document.querySelectorAll("header *, .topbar *").forEach((element) => {
+            if (element.children.length === 0 &&
+                (element.textContent || "").trim().replace(/\s+/g, " ") === "System Online") {
+                element.hidden = true;
+                element.setAttribute("aria-hidden", "true");
+                element.style.setProperty("display", "none", "important");
+            }
+        });
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", hideSystemOnline, { once: true });
+    } else {
+        hideSystemOnline();
+    }
+
+    // Some existing header scripts render asynchronously; re-apply only to the badge.
+    const observer = new MutationObserver(hideSystemOnline);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    window.setTimeout(() => observer.disconnect(), 15000);
+})();
+

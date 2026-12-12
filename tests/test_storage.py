@@ -73,6 +73,121 @@ class TestSQLiteTransactionTracker(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.tracker.get_approvals(limit=500)
 
+
+    def test_blocked_assessment_creates_security_evidence(self):
+        transaction = {
+            "transaction_id": "evidence-blocked-001",
+            "network": "bsc",
+            "amount": 3,
+            "recipient_address": "0x1234567890abcdef1234567890abcdef12345678",
+        }
+        report = {
+            "risk_score": 90,
+            "decision": "BLOCK",
+            "reasons": ["Transaction exceeds security policy"],
+        }
+
+        self.tracker.record_transaction_assessment(
+            transaction,
+            report,
+            execution_status="BLOCKED",
+            owner_user_id=1,
+            chain_id=97,
+        )
+
+        history = self.tracker.get_assessment_history(1)
+
+        self.assertEqual(len(history), 1)
+        self.assertTrue(history[0]["evidence_id"].startswith("AG-EVD-"))
+        self.assertEqual(
+            history[0]["blocking_reason"],
+            "Transaction exceeds security policy",
+        )
+        self.assertEqual(history[0]["chain_id"], 97)
+        self.assertIsNone(history[0]["transaction_hash"])
+
+    def test_blocked_assessments_receive_unique_evidence_ids(self):
+        report = {
+            "risk_score": 90,
+            "decision": "BLOCK",
+            "reasons": ["Blocked by security policy"],
+        }
+
+        for number in range(2):
+            self.tracker.record_transaction_assessment(
+                {
+                    "transaction_id": f"evidence-unique-{number}",
+                    "network": "bsc",
+                    "amount": 1,
+                    "recipient_address": "0x1234567890abcdef1234567890abcdef12345678",
+                },
+                report,
+                execution_status="BLOCKED",
+                owner_user_id=1,
+            )
+
+        history = self.tracker.get_assessment_history(1)
+        evidence_ids = [item["evidence_id"] for item in history]
+
+        self.assertEqual(len(evidence_ids), 2)
+        self.assertEqual(len(set(evidence_ids)), 2)
+
+    def test_approval_rejection_creates_security_evidence(self):
+        transaction = {
+            "transaction_id": "evidence-rejected-001",
+            "network": "bsc",
+            "amount": 0.5,
+            "recipient_address": "0x1234567890abcdef1234567890abcdef12345678",
+        }
+        report = {
+            "risk_score": 40,
+            "decision": "REQUIRE_CONFIRMATION",
+            "reasons": ["User approval was rejected"],
+        }
+
+        self.tracker.record_transaction_assessment(
+            transaction,
+            report,
+            execution_status="APPROVAL_REJECTED",
+            owner_user_id=1,
+        )
+
+        history = self.tracker.get_assessment_history(1)
+
+        self.assertTrue(history[0]["evidence_id"].startswith("AG-EVD-"))
+        self.assertEqual(
+            history[0]["blocking_reason"],
+            "User approval was rejected",
+        )
+
+    def test_untrusted_transaction_hash_is_not_stored(self):
+        transaction = {
+            "transaction_id": "evidence-untrusted-hash-001",
+            "network": "bsc",
+            "amount": 0.1,
+            "recipient_address": "0x1234567890abcdef1234567890abcdef12345678",
+            "transaction_hash": "0x" + "a" * 64,
+        }
+        report = {
+            "risk_score": 0,
+            "decision": "ALLOW",
+            "reasons": [],
+        }
+
+        self.tracker.record_transaction_assessment(
+            transaction,
+            report,
+            execution_status="EXECUTED",
+            owner_user_id=1,
+            chain_id=97,
+        )
+
+        history = self.tracker.get_assessment_history(1)
+
+        self.assertIsNone(history[0]["transaction_hash"])
+        self.assertIsNone(history[0]["evidence_id"])
+
+
     # ==========================================
     # DEVELOPER API KEY TESTS
     # ==========================================

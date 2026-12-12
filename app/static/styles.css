@@ -3487,7 +3487,7 @@ html, body {
 /* FINAL NEAR CAROUSEL ANIMATION OVERRIDE */
 .near-market-grid {
     animation-name: agentGuardContinuousSlide !important;
-    animation-duration: 18000ms !important;
+    animation-duration: 30000ms !important;
     animation-timing-function: linear !important;
     animation-iteration-count: infinite !important;
     animation-fill-mode: none !important;
@@ -4516,3 +4516,6124 @@ html, body {
         padding: 16px;
     }
 }
+
+/* ==========================================================
+   AGENTGUARDAI V7 - PUBLIC DEVELOPMENT EXPERIENCE
+   Isolated styles; existing feature styles remain untouched.
+   ========================================================== */
+
+.ag-v7-hero {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 85% 15%, rgba(34, 211, 238, 0.15), transparent 40%),
+        linear-gradient(120deg, #101c2c, #102b35 75%);
+    border: 1px solid rgba(34, 211, 238, 0.28);
+    padding: 38px;
+}
+
+.ag-v7-label {
+    display: block;
+    color: #67e8f9;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+}
+
+.ag-v7-hero h2 {
+    color: #f8fafc;
+    font-size: clamp(30px, 4vw, 46px);
+    line-height: 1.12;
+    margin-bottom: 16px;
+}
+
+.ag-v7-hero p {
+    color: #cbd5e1;
+    max-width: 680px;
+    line-height: 1.8;
+}
+
+.ag-v7-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 22px 0;
+}
+
+.ag-v7-badges span,
+.ag-beta-status {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid rgba(103, 232, 249, 0.25);
+    border-radius: 30px;
+    padding: 8px 12px;
+    color: #a5f3fc;
+    background: rgba(8, 47, 73, 0.35);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+}
+
+.ag-v7-primary-link {
+    display: inline-block;
+    padding: 12px 18px;
+    border-radius: 8px;
+    background: #0891b2;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 800;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.ag-v7-primary-link:hover {
+    background: #0e7490;
+    transform: translateY(-2px);
+}
+
+.ag-public-progress {
+    margin: 35px 0 42px;
+    padding: 26px;
+    border: 1px solid rgba(103, 232, 249, 0.16);
+    border-radius: 16px;
+    background: linear-gradient(145deg, #101a2a, #111f2c);
+}
+
+.ag-progress-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.ag-progress-heading h2 {
+    color: #f1f5f9;
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+.ag-progress-heading p {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.ag-progress-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.ag-progress-card {
+    min-width: 0;
+    padding: 19px;
+    border: 1px solid #26384a;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.72);
+}
+
+.ag-progress-card h3 {
+    color: #e2e8f0;
+    font-size: 16px;
+    margin: 13px 0 9px;
+}
+
+.ag-progress-card p {
+    color: #94a3b8;
+    font-size: 12px;
+    line-height: 1.65;
+}
+
+.ag-progress-state {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #94a3b8;
+}
+
+.ag-progress-card.is-complete {
+    border-top: 2px solid #34d399;
+}
+
+.ag-progress-card.is-complete .ag-progress-state {
+    color: #6ee7b7;
+}
+
+.ag-progress-card.is-active {
+    border-top: 2px solid #22d3ee;
+}
+
+.ag-progress-card.is-active .ag-progress-state {
+    color: #67e8f9;
+}
+
+.ag-progress-card.is-planned {
+    border-top: 2px solid #64748b;
+}
+
+.ag-progress-disclaimer {
+    color: #94a3b8;
+    font-size: 11px;
+    line-height: 1.6;
+    margin-top: 20px;
+}
+
+@media (max-width: 900px) {
+    .ag-progress-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ag-progress-heading {
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 600px) {
+    .ag-v7-hero {
+        padding: 25px 20px;
+    }
+
+    .ag-public-progress {
+        padding: 19px;
+    }
+
+    .ag-progress-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ag-v7-badges {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+
+/* V7 NEAR NETWORK METRIC REFINEMENTS */
+#near-block-producer {
+    font-size: 17px;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+.near-network-metric {
+    min-width: 0;
+}
+
+
+/* =====================================================
+   AGENTGUARDAI V8 — COMMAND CENTER
+   ===================================================== */
+
+.ag-command-center {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 28px;
+    margin-bottom: 30px;
+    border: 1px solid rgba(100, 130, 160, 0.18);
+    border-radius: 20px;
+    background: linear-gradient(145deg, #101b2b, #0b1421 65%, #101d2c);
+    color: #edf5ff;
+}
+
+.ag-command-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.8fr);
+    gap: 30px;
+    align-items: center;
+}
+
+.ag-command-eyebrow,
+.ag-metric-label,
+.ag-command-panel-label {
+    color: #6edfc9;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+}
+
+.ag-command-intro h2 {
+    margin: 17px 0 12px;
+    font-size: clamp(32px, 4vw, 52px);
+    line-height: 1.08;
+    letter-spacing: -1.8px;
+}
+
+.ag-command-intro h2 span {
+    color: #61dfc2;
+}
+
+.ag-command-intro > p {
+    max-width: 590px;
+    color: #a9b9ca;
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.ag-command-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.ag-command-primary,
+.ag-command-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 9px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.ag-command-primary {
+    background: #62dfc3;
+    color: #071b1b;
+}
+
+.ag-command-primary:hover {
+    background: #8af0d9;
+}
+
+.ag-command-secondary {
+    border: 1px solid #34485b;
+    color: #dce8f4;
+}
+
+.ag-command-secondary:hover {
+    border-color: #62dfc3;
+}
+
+.ag-command-status-panel {
+    padding: 22px;
+    border: 1px solid rgba(105, 143, 166, 0.25);
+    border-radius: 14px;
+    background: rgba(4, 13, 23, 0.55);
+}
+
+.ag-command-live {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+    font-size: 14px;
+}
+
+.ag-command-live strong {
+    margin-left: auto;
+    color: #65e0b8;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.ag-command-live-dot {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    border-radius: 50%;
+    background: #62dfb4;
+    box-shadow: 0 0 12px rgba(98, 223, 180, 0.65);
+}
+
+.ag-command-status-divider {
+    height: 1px;
+    margin: 18px 0;
+    background: rgba(145, 170, 190, 0.16);
+}
+
+.ag-command-status-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    color: #9dafc0;
+    font-size: 11px;
+}
+
+.ag-command-status-row strong {
+    color: #e0eaf4;
+    font-size: 10px;
+    text-align: right;
+}
+
+.ag-command-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.ag-command-metric {
+    padding: 20px;
+    border: 1px solid rgba(105, 143, 166, 0.19);
+    border-radius: 12px;
+    background: rgba(17, 34, 51, 0.75);
+    min-width: 0;
+}
+
+.ag-command-metric > strong {
+    display: block;
+    margin-top: 12px;
+    color: #f0f6fc;
+    font-size: 17px;
+    overflow-wrap: anywhere;
+}
+
+.ag-command-metric p {
+    margin: 8px 0 0;
+    color: #9eafc1;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.ag-command-products {
+    padding-top: 8px;
+}
+
+.ag-command-products-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.ag-command-products-heading h3 {
+    margin: 8px 0 0;
+    font-size: 21px;
+}
+
+.ag-command-beta {
+    padding: 7px 10px;
+    border: 1px solid rgba(98, 223, 195, 0.3);
+    border-radius: 20px;
+    color: #70dfc8;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.ag-command-product-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.ag-command-product {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid rgba(105, 143, 166, 0.2);
+    border-radius: 12px;
+    background: rgba(17, 34, 51, 0.55);
+    color: #edf5ff;
+    text-decoration: none;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.ag-command-product:hover {
+    transform: translateY(-3px);
+    border-color: #62dfc3;
+}
+
+.ag-product-icon {
+    margin-bottom: 18px;
+    color: #65dfc5;
+    font-size: 25px;
+}
+
+.ag-product-tag {
+    color: #7b9aaf;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+}
+
+.ag-command-product h4 {
+    margin: 10px 0;
+    font-size: 16px;
+}
+
+.ag-command-product p {
+    flex: 1;
+    margin: 0 0 20px;
+    color: #a2b3c4;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.ag-product-link {
+    color: #69dfc5;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+@media (max-width: 900px) {
+    .ag-command-top {
+        grid-template-columns: 1fr;
+    }
+
+    .ag-command-product-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .ag-command-center {
+        padding: 18px;
+        gap: 22px;
+    }
+
+    .ag-command-intro h2 {
+        font-size: 34px;
+    }
+
+    .ag-command-metrics,
+    .ag-command-product-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ag-command-status-row {
+        flex-wrap: wrap;
+    }
+
+    .ag-command-products-heading {
+        align-items: flex-start;
+    }
+}
+
+/* ================================================
+   AGENTGUARDAI V8.1 — TRANSACTION PROTECTION
+   ================================================ */
+
+.ag-transaction-console,
+.ag-tx-results {
+    padding: 26px;
+    margin: 25px 0;
+    border: 1px solid rgba(100, 145, 170, .2);
+    border-radius: 18px;
+    background: linear-gradient(145deg, #101b2b, #0b1421);
+    color: #edf5ff;
+}
+
+.ag-tx-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.ag-tx-eyebrow,
+.ag-tx-step {
+    color: #69dfc5;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.ag-tx-heading h2 {
+    margin: 12px 0 8px;
+    font-size: clamp(25px, 3vw, 36px);
+}
+
+.ag-tx-heading p {
+    color: #a6b7c8;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.ag-tx-beta,
+.ag-tx-report-badge {
+    padding: 8px 11px;
+    border: 1px solid rgba(98, 223, 195, .3);
+    border-radius: 20px;
+    color: #6ee1c8;
+    font-size: 9px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.ag-tx-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(250px, .8fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.ag-tx-input-panel,
+.ag-tx-process-panel {
+    min-width: 0;
+    padding: 23px;
+    border: 1px solid rgba(105, 143, 166, .2);
+    border-radius: 13px;
+    background: rgba(17, 34, 51, .65);
+}
+
+.ag-tx-panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.ag-tx-panel-heading h3,
+.ag-tx-process-panel h3 {
+    margin: 9px 0;
+    font-size: 19px;
+}
+
+.ag-tx-icon {
+    color: #65dfc5;
+    font-size: 28px;
+}
+
+.ag-tx-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+}
+
+.ag-tx-input-panel .form-group {
+    min-width: 0;
+}
+
+.ag-tx-input-panel label {
+    display: block;
+    margin-bottom: 8px;
+    color: #c7d5e2;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.ag-tx-input-panel input[type="text"],
+.ag-tx-input-panel input[type="number"],
+.ag-tx-input-panel select {
+    width: 100%;
+    min-width: 0;
+    min-height: 45px;
+    padding: 11px 12px;
+    border: 1px solid #34495d;
+    border-radius: 8px;
+    background: #0b1623;
+    color: #edf5ff;
+    font-size: 13px;
+}
+
+.ag-tx-input-panel input:focus,
+.ag-tx-input-panel select:focus {
+    outline: 2px solid rgba(98, 223, 195, .45);
+    border-color: #62dfc3;
+}
+
+.ag-tx-security-options {
+    display: grid;
+    gap: 12px;
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(145, 170, 190, .15);
+}
+
+.ag-tx-security-options > .ag-tx-step {
+    margin-bottom: 4px;
+}
+
+.ag-tx-security-options label {
+    display: flex !important;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0 !important;
+    padding: 13px;
+    border: 1px solid rgba(105, 143, 166, .18);
+    border-radius: 9px;
+    background: rgba(5, 15, 26, .4);
+    cursor: pointer;
+}
+
+.ag-tx-security-options input {
+    margin-top: 3px;
+    accent-color: #62dfc3;
+}
+
+.ag-tx-security-options strong {
+    display: block;
+    color: #e5eef7;
+    font-size: 12px;
+}
+
+.ag-tx-security-options small {
+    display: block;
+    margin-top: 5px;
+    color: #93a8ba;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.ag-tx-submit-area {
+    margin-top: 23px;
+}
+
+.ag-tx-submit-area button {
+    width: 100%;
+    min-height: 48px;
+    border: 0;
+    border-radius: 9px;
+    background: #62dfc3;
+    color: #071b1b;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.ag-tx-submit-area button:hover {
+    background: #8af0d9;
+}
+
+.ag-tx-submit-area button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.ag-tx-submit-area p {
+    margin-top: 10px;
+    color: #91a6b9;
+    font-size: 10px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.ag-tx-process-panel {
+    position: relative;
+}
+
+.ag-tx-process-step {
+    display: flex;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.ag-tx-process-step > span {
+    display: flex;
+    flex: 0 0 29px;
+    width: 29px;
+    height: 29px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(98, 223, 195, .4);
+    border-radius: 50%;
+    color: #68dfc5;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.ag-tx-process-step strong {
+    color: #e3edf7;
+    font-size: 12px;
+}
+
+.ag-tx-process-step p {
+    margin-top: 6px;
+    color: #9cafc0;
+    font-size: 11px;
+    line-height: 1.65;
+}
+
+.ag-tx-safety-note {
+    margin-top: 25px;
+    padding: 14px;
+    border: 1px solid rgba(98, 223, 195, .2);
+    border-radius: 9px;
+    background: rgba(98, 223, 195, .05);
+}
+
+.ag-tx-safety-note strong {
+    color: #70e0c8;
+    font-size: 11px;
+}
+
+.ag-tx-safety-note p {
+    margin-top: 7px;
+    color: #a7b8c8;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.ag-tx-loading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+    color: #70e0c8;
+    font-size: 12px;
+}
+
+.ag-tx-spinner {
+    width: 17px;
+    height: 17px;
+    border: 2px solid #34515c;
+    border-top-color: #62dfc3;
+    border-radius: 50%;
+    animation: ag-tx-spin .8s linear infinite;
+}
+
+@keyframes ag-tx-spin {
+    to { transform: rotate(360deg); }
+}
+
+.ag-tx-result-overview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 13px;
+}
+
+.ag-tx-result-overview article,
+.ag-tx-summary-panel,
+.ag-tx-execution-panel,
+.ag-tx-findings-panel {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid rgba(105, 143, 166, .2);
+    border-radius: 11px;
+    background: rgba(17, 34, 51, .65);
+}
+
+.ag-tx-result-overview h2 {
+    margin: 15px 0 7px;
+    font-size: clamp(22px, 3vw, 32px);
+    overflow-wrap: anywhere;
+}
+
+.ag-tx-result-overview p,
+.ag-tx-execution-panel p {
+    color: #9cafc0;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.ag-tx-summary-panel,
+.ag-tx-execution-panel,
+.ag-tx-findings-panel {
+    margin-top: 16px;
+}
+
+.ag-tx-summary-panel > div {
+    margin-top: 12px;
+    color: #d2dfeb;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.ag-tx-execution-panel {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 10px;
+}
+
+.ag-tx-execution-panel h3,
+.ag-tx-findings-panel h3 {
+    margin-top: 9px;
+    font-size: 17px;
+}
+
+.ag-tx-execution-panel > strong {
+    color: #70dfc3;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.ag-tx-execution-panel p {
+    grid-column: 1 / -1;
+}
+
+.ag-tx-findings-panel #intelligence-results {
+    margin-top: 15px;
+}
+
+@media (max-width: 850px) {
+    .ag-tx-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .ag-transaction-console,
+    .ag-tx-results {
+        padding: 16px;
+    }
+
+    .ag-tx-heading {
+        flex-direction: column;
+    }
+
+    .ag-tx-form-grid,
+    .ag-tx-result-overview {
+        grid-template-columns: 1fr;
+    }
+
+    .ag-tx-input-panel,
+    .ag-tx-process-panel {
+        padding: 16px;
+    }
+
+    .ag-tx-execution-panel {
+        grid-template-columns: 1fr;
+    }
+
+    .ag-tx-report-badge,
+    .ag-tx-beta {
+        white-space: normal;
+    }
+}
+
+/* ==========================================
+   AGENTGUARDAI V8.1 — SIDEBAR COLLAPSE
+   ========================================== */
+
+@media (min-width: 901px) {
+    body.ag-sidebar-collapsed .sidebar {
+        width: 76px !important;
+        transition: width .25s ease;
+    }
+
+    body.ag-sidebar-collapsed .main-content {
+        margin-left: 76px !important;
+        width: calc(100% - 76px) !important;
+        transition: margin-left .25s ease, width .25s ease;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .brand h2,
+    body.ag-sidebar-collapsed .sidebar .nav-group-label,
+    body.ag-sidebar-collapsed .sidebar .nav-group a:not(.active) {
+        white-space: nowrap;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .brand {
+        justify-content: center;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .brand h2,
+    body.ag-sidebar-collapsed .sidebar .nav-group-label,
+    body.ag-sidebar-collapsed .sidebar .nav-group a {
+        font-size: 0;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group a {
+        justify-content: center;
+        padding: 13px 8px;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-icon {
+        font-size: 19px;
+        margin: 0;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group > summary {
+        font-size: 0;
+        justify-content: center;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group > summary::after {
+        display: none;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group a {
+        position: relative;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group a:hover::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        left: 66px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 1500;
+        background: #111c2b;
+        color: #fff;
+        font-size: 12px;
+        padding: 9px 12px;
+        border-radius: 7px;
+        white-space: nowrap;
+    }
+}
+
+/* Sidebar collapse button */
+
+.ag-sidebar-collapse {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid rgba(148, 163, 184, .2);
+    border-radius: 9px;
+    background: rgba(148, 163, 184, .08);
+    color: inherit;
+    cursor: pointer;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.ag-sidebar-collapse:hover {
+    border-color: #22c7a7;
+    color: #22c7a7;
+}
+
+/* ==========================================
+   V8.1 — SECURITY OPTION ALIGNMENT
+   ========================================== */
+
+.ag-tx-security-options label {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 13px !important;
+    text-align: left !important;
+    width: 100%;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+.ag-tx-security-options label input[type="checkbox"] {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+}
+
+.ag-tx-security-options label > span {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    text-align: left;
+    min-width: 0;
+}
+
+.ag-tx-security-options label strong,
+.ag-tx-security-options label small {
+    text-align: left;
+}
+
+/* ==========================================
+   V8.1 — GUIDED INPUT WORKFLOW
+   ========================================== */
+
+.ag-tx-wizard-progress {
+    display: flex;
+    gap: 6px;
+    margin: 18px 0 22px;
+}
+
+.ag-tx-wizard-progress span {
+    height: 4px;
+    flex: 1;
+    border-radius: 10px;
+    background: rgba(148, 163, 184, .2);
+}
+
+.ag-tx-wizard-progress span.is-complete {
+    background: #22c7a7;
+}
+
+.ag-tx-wizard-step {
+    min-height: 210px;
+}
+
+.ag-tx-wizard-step[hidden] {
+    display: none !important;
+}
+
+.ag-tx-wizard-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.ag-tx-wizard-controls button {
+    border-radius: 9px;
+    padding: 11px 18px;
+    cursor: pointer;
+}
+
+.ag-tx-wizard-controls .ag-wizard-next {
+    background: #16b99a;
+    color: #07131b;
+    border: 0;
+    font-weight: 700;
+}
+
+.ag-tx-wizard-controls .ag-wizard-back {
+    background: transparent;
+    border: 1px solid rgba(148, 163, 184, .3);
+    color: inherit;
+}
+
+.ag-tx-wizard-controls button:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+    .ag-sidebar-collapse {
+        display: none;
+    }
+}
+
+
+/* V8.1 SIDEBAR COLLAPSE REFINEMENT */
+@media (min-width: 901px) {
+    .sidebar .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .sidebar .brand h2 {
+        flex: 1;
+        min-width: 0;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .brand {
+        flex-wrap: wrap;
+        justify-content: center;
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .brand h2 {
+        display: none;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .brand .brand-icon {
+        margin: 0 auto;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group > summary {
+        display: none !important;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group {
+        margin-top: 8px;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group a {
+        font-size: 0;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .sidebar-footer {
+        display: none;
+    }
+}
+
+/* V8.1 WIZARD HEADING */
+.ag-tx-wizard-heading {
+    margin-bottom: 22px;
+}
+
+.ag-tx-wizard-heading h3 {
+    margin: 8px 0;
+    font-size: 21px;
+}
+
+.ag-tx-wizard-heading p {
+    margin: 0;
+    line-height: 1.6;
+    opacity: .75;
+}
+
+.ag-tx-wizard-step .form-group {
+    width: 100%;
+    max-width: 100%;
+}
+
+.ag-tx-wizard-step[hidden] {
+    display: none !important;
+}
+
+.ag-tx-security-options {
+    width: 100%;
+}
+
+
+
+/* ==========================================================
+   AGENTGUARD AI V8.2 — UNIFIED SECURITY WORKSPACE
+   Additive presentation layer. Existing component styles remain
+   available as fallbacks; all API-facing IDs are preserved.
+   ========================================================== */
+
+:root {
+    --ag-bg: #070c13;
+    --ag-panel: #0d1722;
+    --ag-panel-raised: #111e2b;
+    --ag-panel-soft: #0a131d;
+    --ag-line: rgba(148, 163, 184, .16);
+    --ag-line-strong: rgba(148, 163, 184, .28);
+    --ag-ink: #edf5f7;
+    --ag-muted: #91a4b2;
+    --ag-accent: #4de0b1;
+    --ag-accent-wash: rgba(77, 224, 177, .10);
+    --ag-blue: #72b7ff;
+    --ag-radius: 18px;
+    --ag-shadow: 0 18px 55px rgba(0, 0, 0, .20);
+}
+
+html { scroll-behavior: smooth; scroll-padding-top: 28px; }
+body {
+    background:
+        radial-gradient(ellipse at 12% 0%, rgba(37, 99, 235, .09), transparent 34rem),
+        radial-gradient(ellipse at 88% 10%, rgba(0, 236, 151, .055), transparent 30rem),
+        var(--ag-bg);
+    color: var(--ag-ink);
+    letter-spacing: .005em;
+}
+::selection { background: rgba(77, 224, 177, .25); color: #fff; }
+a { transition: color .18s ease, border-color .18s ease, background .18s ease; }
+button, input, select { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--ag-accent);
+    outline-offset: 3px;
+}
+
+.dashboard { min-height: 100vh; }
+.sidebar {
+    width: 268px;
+    flex: 0 0 268px;
+    padding: 26px 17px 20px;
+    background: rgba(8, 17, 26, .94);
+    border-right: 1px solid var(--ag-line);
+    backdrop-filter: blur(18px);
+}
+.brand { gap: 11px; margin: 2px 8px 36px; }
+.brand-icon {
+    border-radius: 13px;
+    width: 42px; height: 42px;
+    background: linear-gradient(145deg, #75f0c4, #1bb98b);
+    color: #04150f;
+    box-shadow: 0 8px 28px rgba(77, 224, 177, .18);
+}
+.brand h2 { font-size: 18px; letter-spacing: -.04em; }
+.sidebar nav { gap: 7px; }
+.sidebar nav a {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 43px; padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    color: #9badba;
+    font-size: 13px;
+}
+.sidebar nav a:hover, .sidebar nav a.active {
+    background: linear-gradient(90deg, rgba(77,224,177,.12), rgba(77,224,177,.035));
+    border-color: rgba(77,224,177,.14);
+    color: #dffcf2;
+}
+.sidebar .nav-group { margin: 4px 0 8px; }
+.sidebar .nav-group-label {
+    padding: 12px 11px 7px;
+    color: #647988;
+    font-size: 9px;
+    letter-spacing: .16em;
+    font-weight: 800;
+}
+.sidebar .nav-icon {
+    width: 20px; min-width: 20px;
+    text-align: center; color: var(--ag-accent);
+    font-size: 16px;
+}
+.sidebar-footer {
+    border-top: 1px solid var(--ag-line);
+    padding: 16px 8px 4px;
+    line-height: 1.5;
+}
+.main-content {
+    width: min(100% - 268px, 1700px);
+    max-width: none;
+    padding: 34px clamp(20px, 3.2vw, 54px) 28px;
+}
+.topbar { margin-bottom: 25px; }
+.topbar h1 { font-size: clamp(24px, 2.4vw, 32px); letter-spacing: -.045em; }
+.topbar p, .panel-heading p { color: var(--ag-muted); }
+.system-status {
+    border: 1px solid var(--ag-line);
+    border-radius: 999px;
+    padding: 10px 15px;
+    background: rgba(17, 30, 43, .8);
+}
+
+.ag-command-center {
+    border: 1px solid var(--ag-line);
+    border-radius: 24px;
+    padding: clamp(22px, 3vw, 38px);
+    background:
+        radial-gradient(circle at 84% 10%, rgba(77,224,177,.12), transparent 24rem),
+        linear-gradient(135deg, rgba(17,30,43,.98), rgba(8,16,25,.98));
+    box-shadow: var(--ag-shadow);
+}
+.ag-command-center h2 { letter-spacing: -.055em; }
+.ag-command-center .ag-command-intro p { max-width: 650px; color: #a9bbc5; }
+.ag-command-status-panel {
+    background: rgba(5, 13, 21, .68);
+    border: 1px solid var(--ag-line);
+    border-radius: 17px;
+}
+.ag-command-metric, .ag-command-product {
+    background: rgba(13, 23, 34, .88);
+    border: 1px solid var(--ag-line);
+    border-radius: 15px;
+}
+.ag-command-product:hover { transform: translateY(-3px); border-color: rgba(77,224,177,.42); }
+.ag-command-metric strong { letter-spacing: .04em; }
+.ag-public-progress {
+    margin: 22px 0 28px;
+    padding: 24px;
+    background: rgba(13, 23, 34, .78);
+    border: 1px solid var(--ag-line);
+    border-radius: var(--ag-radius);
+}
+.ag-progress-card {
+    border: 1px solid var(--ag-line);
+    background: rgba(5, 13, 21, .5);
+    border-radius: 13px;
+}
+.ag-progress-card h3 { letter-spacing: -.02em; }
+.ag-progress-disclaimer { color: var(--ag-muted); }
+
+.dashboard-section-title, .section-heading {
+    margin: 30px 0 16px;
+}
+.dashboard-section-title h2, .section-heading h2 {
+    font-size: clamp(20px, 2vw, 27px);
+    letter-spacing: -.04em;
+}
+.dashboard-section-title p, .section-heading p { color: var(--ag-muted); }
+
+.panel, .near-network-panel, .ag-transaction-console,
+.near-market-section, .developer-card, .auth-card {
+    background: linear-gradient(155deg, rgba(16,29,42,.97), rgba(10,19,29,.97));
+    border: 1px solid var(--ag-line);
+    border-radius: var(--ag-radius);
+    box-shadow: 0 12px 38px rgba(0,0,0,.12);
+}
+.panel { padding: clamp(19px, 2.4vw, 30px); margin-bottom: 18px; }
+.panel-heading { margin-bottom: 21px; }
+.panel-heading h2, .near-network-heading h3, .ag-tx-heading h2 {
+    letter-spacing: -.035em;
+}
+.near-network-panel { padding: clamp(18px, 2.4vw, 28px); margin: 18px 0; }
+.near-network-heading { gap: 18px; }
+.near-network-heading p { color: var(--ag-muted); line-height: 1.6; }
+.near-network-metric, .developer-stat-card {
+    background: rgba(5, 13, 21, .58);
+    border: 1px solid var(--ag-line);
+    border-radius: 13px;
+    padding: 17px;
+}
+.near-network-metric strong, .developer-stat-card strong { overflow-wrap: anywhere; }
+.near-network-details {
+    border-top: 1px solid var(--ag-line);
+    margin-top: 18px; padding-top: 16px;
+}
+.near-network-details code { overflow-wrap: anywhere; }
+.ag-module-intro {
+    position: relative;
+    margin: 0 0 22px;
+    padding: 18px 20px;
+    border: 1px solid rgba(77,224,177,.17);
+    border-radius: 14px;
+    background: linear-gradient(110deg, rgba(77,224,177,.075), rgba(114,183,255,.035));
+}
+.ag-module-intro h3, .ag-module-intro h4 {
+    margin: 7px 0;
+    font-size: 18px;
+    letter-spacing: -.025em;
+    color: var(--ag-ink);
+}
+.ag-module-intro p { margin: 0; color: var(--ag-muted); line-height: 1.65; max-width: 900px; }
+.ag-module-kicker {
+    color: var(--ag-accent);
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: .16em;
+}
+.ag-module-trust-row {
+    display: flex; flex-wrap: wrap; gap: 9px 18px;
+    margin-top: 13px; color: #b8d9cf; font-size: 11px;
+}
+.ag-module-trust-row span { white-space: nowrap; }
+
+.ag-transaction-console { padding: clamp(19px, 2.5vw, 32px); }
+.ag-tx-layout { gap: 20px; }
+.ag-tx-input-panel, .ag-tx-results-panel, .ag-tx-findings-panel {
+    background: rgba(5, 13, 21, .5);
+    border: 1px solid var(--ag-line);
+    border-radius: 16px;
+}
+.ag-tx-form-grid { gap: 17px; }
+.ag-tx-step { color: var(--ag-accent); letter-spacing: .14em; }
+.ag-tx-wizard-heading {
+    border-bottom: 1px solid var(--ag-line);
+    padding-bottom: 17px;
+}
+.ag-tx-wizard-step { min-height: 115px; }
+.ag-tx-security-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 10px;
+}
+.ag-tx-security-options label, .security-options label {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 13px;
+    border: 1px solid var(--ag-line);
+    border-radius: 11px;
+    background: rgba(255,255,255,.018);
+    line-height: 1.45;
+}
+.ag-tx-security-options input, .security-options input {
+    width: 16px; min-width: 16px; height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--ag-accent);
+}
+input, select, textarea {
+    border: 1px solid var(--ag-line-strong);
+    background: #07111b;
+    border-radius: 10px;
+    min-height: 45px;
+    color: var(--ag-ink);
+}
+input::placeholder { color: #617583; }
+button, .ag-command-primary, .ag-command-secondary {
+    border-radius: 10px;
+    font-weight: 750;
+}
+button { min-height: 42px; }
+button.auth-secondary, .auth-secondary {
+    background: #182a39;
+    color: #d8e5eb;
+    border: 1px solid var(--ag-line-strong);
+}
+button.auth-secondary:hover { background: #21384b; }
+.ag-tx-wizard-controls { gap: 10px; }
+.ag-tx-wizard-controls button { min-width: 120px; }
+
+#historyList, #approvalList { gap: 11px; }
+.record-item {
+    border: 1px solid var(--ag-line);
+    border-radius: 13px;
+    background: rgba(5, 13, 21, .58);
+    padding: 17px;
+}
+.record-details p { overflow-wrap: anywhere; }
+.status-badge { border: 1px solid var(--ag-line); border-radius: 999px; }
+.approval-filter { padding: 12px; border-radius: 12px; background: rgba(255,255,255,.025); }
+
+.developer-platform-section .developer-card,
+.developer-platform-section .developer-api-card,
+.developer-platform-section .developer-sdk-card {
+    border-color: var(--ag-line);
+    border-radius: 15px;
+}
+.developer-platform-section h2 { letter-spacing: -.04em; }
+.developer-stats-grid { gap: 12px; }
+.developer-stat-card { min-width: 0; }
+.developer-stat-card small { color: var(--ag-muted); }
+.auth-layout { gap: 17px; align-items: stretch; }
+.auth-card {
+    padding: 22px;
+    min-width: 0;
+}
+.auth-card-heading { margin-bottom: 18px; }
+.auth-card-heading p { color: var(--ag-muted); line-height: 1.55; }
+.auth-card label { color: #c4d3db; font-size: 12px; font-weight: 700; }
+.auth-card input { margin: 7px 0 13px; }
+.auth-button-grid { gap: 9px; }
+.auth-status {
+    border: 1px solid var(--ag-line);
+    border-radius: 10px;
+    padding: 12px;
+    background: rgba(5,13,21,.55);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+.account-settings-section .ag-module-intro { margin-bottom: 20px; }
+#approvalAuthStatus { margin-top: 12px; }
+
+footer {
+    border-top: 1px solid var(--ag-line);
+    margin-top: 28px;
+    color: #718593;
+    line-height: 1.7;
+}
+
+/* Desktop sidebar collapse and compact content balance */
+@media (min-width: 901px) {
+    .main-content { min-width: 0; }
+    body.ag-sidebar-collapsed .sidebar {
+        width: 78px; flex-basis: 78px; padding-inline: 10px;
+    }
+    body.ag-sidebar-collapsed .main-content { width: calc(100% - 78px); }
+    body.ag-sidebar-collapsed .brand { justify-content: center; margin-inline: 0; }
+    body.ag-sidebar-collapsed .brand h2,
+    body.ag-sidebar-collapsed .nav-group-label,
+    body.ag-sidebar-collapsed .sidebar .nav-group a {
+        font-size: 0;
+    }
+    body.ag-sidebar-collapsed .sidebar nav a { justify-content: center; padding-inline: 7px; }
+    body.ag-sidebar-collapsed .sidebar .nav-icon { font-size: 17px; }
+}
+@media (max-width: 1100px) {
+    .main-content { padding: 25px 22px; }
+    .ag-command-top { gap: 22px; }
+}
+@media (max-width: 900px) {
+    .main-content { width: 100%; padding: 76px 18px 24px; }
+    .sidebar {
+        width: min(310px, 86vw); flex-basis: auto;
+        border-right: 1px solid var(--ag-line);
+    }
+    .ag-command-center { border-radius: 18px; }
+}
+@media (max-width: 640px) {
+    .topbar { align-items: flex-start; }
+    .system-status { align-self: flex-start; }
+    .ag-command-center { padding: 20px; }
+    .ag-command-actions { flex-wrap: wrap; }
+    .ag-module-intro { padding: 15px; }
+    .ag-module-trust-row { flex-direction: column; gap: 6px; }
+    .ag-tx-security-options { grid-template-columns: 1fr; }
+    .near-network-grid, .developer-stats-grid { grid-template-columns: 1fr; }
+    .record-item { align-items: flex-start; }
+    .auth-card { padding: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .01ms !important; }
+}
+
+
+/* =========================================================
+   AgentGuardAI V8.3 — multi-chain platform refinement
+   Additive styles only; existing component behavior retained.
+   ========================================================= */
+.ag-network-coverage {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 18px 0 22px;
+    padding: 16px;
+    border: 1px solid var(--border-color, rgba(148,163,184,.2));
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(15,23,42,.72), rgba(30,41,59,.42));
+}
+.ag-network-coverage > div {
+    display: grid;
+    grid-template-columns: 10px 1fr;
+    align-items: center;
+    column-gap: 9px;
+    row-gap: 3px;
+    min-width: 0;
+}
+.ag-network-coverage strong {
+    color: var(--text-primary, #e5e7eb);
+    font-size: .88rem;
+    letter-spacing: .02em;
+}
+.ag-network-coverage small {
+    grid-column: 2;
+    color: var(--text-secondary, #94a3b8);
+    font-size: .74rem;
+    line-height: 1.45;
+}
+.ag-coverage-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    grid-row: span 2;
+}
+.ag-coverage-dot.is-live { background: #34d399; box-shadow: 0 0 12px rgba(52,211,153,.55); }
+.ag-coverage-dot.is-testnet { background: #fbbf24; box-shadow: 0 0 12px rgba(251,191,36,.4); }
+.ag-coverage-dot.is-config { background: #60a5fa; box-shadow: 0 0 12px rgba(96,165,250,.4); }
+.ag-network-coverage > p {
+    grid-column: 1 / -1;
+    margin: 3px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid rgba(148,163,184,.16);
+    color: var(--text-secondary, #94a3b8);
+    font-size: .72rem;
+    line-height: 1.5;
+}
+.access-key-panel .near-network-eyebrow {
+    letter-spacing: .12em;
+}
+@media (max-width: 720px) {
+    .ag-network-coverage { grid-template-columns: 1fr; }
+    .ag-network-coverage > p { grid-column: 1; }
+}
+
+
+/* =========================================================
+   AGENTGUARD V8.3.1 ACCOUNT WORKSPACE REDESIGN
+   Preserves existing authentication and account controls.
+   ========================================================= */
+
+.account-settings-section .ag-account-intro {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(24px, 3vw, 36px);
+    margin-bottom: 24px;
+    border: 1px solid rgba(52, 211, 153, .24);
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 90% 10%, rgba(52,211,153,.13), transparent 35%),
+        linear-gradient(135deg, rgba(15,35,43,.98), rgba(10,20,31,.98));
+}
+
+.account-settings-section .ag-account-intro h3 {
+    max-width: 700px;
+    margin: 10px 0;
+    font-size: clamp(25px, 3vw, 36px);
+    line-height: 1.15;
+    letter-spacing: -.035em;
+}
+
+.account-settings-section .ag-account-intro > p {
+    max-width: 700px;
+    color: var(--text-secondary, #a6b8c5);
+    line-height: 1.7;
+}
+
+.account-settings-section .ag-module-trust-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.account-settings-section .ag-module-trust-row span {
+    padding: 9px 13px;
+    border: 1px solid rgba(52,211,153,.2);
+    border-radius: 30px;
+    background: rgba(52,211,153,.07);
+    color: #a7f3d0;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.account-settings-section > .panel-heading {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--ag-line, rgba(148,163,184,.16));
+}
+
+.account-settings-section > .panel-heading h2 {
+    font-size: clamp(22px, 2.5vw, 29px);
+    letter-spacing: -.025em;
+}
+
+.account-settings-section .auth-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr);
+    grid-template-rows: auto auto;
+    align-items: stretch;
+    gap: 18px;
+    margin-top: 22px;
+}
+
+.account-settings-section #account-access {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    padding: clamp(22px, 2.5vw, 30px);
+    border-color: rgba(52,211,153,.27);
+    background:
+        radial-gradient(circle at 100% 0%, rgba(52,211,153,.08), transparent 35%),
+        linear-gradient(155deg, #122832, #0b1722);
+}
+
+.account-settings-section #email-verification {
+    grid-column: 2;
+    grid-row: 1;
+    border-color: rgba(96,165,250,.24);
+}
+
+.account-settings-section #approval-key-management {
+    grid-column: 2;
+    grid-row: 2;
+    border-color: rgba(167,139,250,.24);
+}
+
+.account-settings-section .auth-card {
+    min-width: 0;
+    padding: clamp(19px, 2vw, 26px);
+    border-radius: 18px;
+    box-shadow: 0 15px 38px rgba(0,0,0,.18);
+    gap: 13px;
+}
+
+.account-settings-section .auth-card-heading {
+    padding-bottom: 15px;
+    margin-bottom: 5px;
+    border-bottom: 1px solid rgba(148,163,184,.15);
+}
+
+.account-settings-section .auth-card-heading h3 {
+    font-size: 19px;
+    letter-spacing: -.02em;
+}
+
+.account-settings-section .auth-card-heading p {
+    color: #9aafbd;
+    line-height: 1.65;
+}
+
+.account-settings-section .auth-card label {
+    color: #c6d5df;
+    font-size: 12px;
+    letter-spacing: .025em;
+}
+
+.account-settings-section .auth-card input {
+    min-height: 49px;
+    padding: 12px 14px;
+    border: 1px solid rgba(148,163,184,.23);
+    border-radius: 11px;
+    background: rgba(3,12,20,.55);
+    color: #edf7fa;
+}
+
+.account-settings-section .auth-card input:focus {
+    outline: none;
+    border-color: #34d399;
+    box-shadow: 0 0 0 3px rgba(52,211,153,.10);
+}
+
+.account-settings-section .auth-button-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.account-settings-section .auth-card button {
+    min-height: 45px;
+    border-radius: 10px;
+    font-weight: 650;
+}
+
+.account-settings-section .auth-card .auth-status {
+    padding: 12px;
+    border: 1px solid rgba(148,163,184,.15);
+    border-radius: 10px;
+    background: rgba(3,12,20,.4);
+    color: #b8cbd5;
+    line-height: 1.6;
+}
+
+.account-settings-section #passwordRecoveryPanel {
+    padding: 15px;
+    border: 1px solid rgba(96,165,250,.2);
+    border-radius: 13px;
+    background: rgba(96,165,250,.045);
+}
+
+.account-settings-section #approval-key-management {
+    background:
+        radial-gradient(circle at 100% 0%, rgba(167,139,250,.08), transparent 38%),
+        linear-gradient(155deg, #171d31, #0b1722);
+}
+
+.account-settings-section #email-verification {
+    background:
+        radial-gradient(circle at 100% 0%, rgba(96,165,250,.08), transparent 38%),
+        linear-gradient(155deg, #112331, #0b1722);
+}
+
+@media (max-width: 850px) {
+    .account-settings-section .auth-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+    }
+
+    .account-settings-section #account-access,
+    .account-settings-section #email-verification,
+    .account-settings-section #approval-key-management {
+        grid-column: 1;
+        grid-row: auto;
+    }
+}
+
+@media (max-width: 600px) {
+    .account-settings-section .ag-account-intro {
+        padding: 21px 17px;
+    }
+
+    .account-settings-section .ag-module-trust-row {
+        gap: 7px;
+    }
+
+    .account-settings-section .auth-layout {
+        gap: 13px;
+    }
+
+    .account-settings-section .auth-card {
+        padding: 17px;
+    }
+
+    .account-settings-section .auth-button-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* AGENTGUARD V8.3.2 ACCOUNT STEP WIZARD */
+.account-settings-section .ag-account-wizard {
+    margin: 22px 0;
+    padding: 22px;
+    border: 1px solid rgba(52, 211, 153, .22);
+    border-radius: 17px;
+    background: linear-gradient(135deg, rgba(16, 39, 48, .95), rgba(11, 23, 34, .98));
+}
+
+.account-settings-section .ag-wizard-progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.account-settings-section #agWizardStepLabel {
+    color: #34d399;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .1em;
+}
+
+.account-settings-section #agWizardStepName {
+    color: #e5f5f2;
+    font-weight: 700;
+}
+
+.account-settings-section .ag-wizard-progress-track {
+    height: 7px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: rgba(148, 163, 184, .17);
+}
+
+.account-settings-section #agWizardProgressFill {
+    width: 33.333%;
+    height: 100%;
+    border-radius: inherit;
+    background: #00d99a;
+    transition: width .25s ease;
+}
+
+.account-settings-section .ag-wizard-step-dots {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 15px;
+}
+
+.account-settings-section .ag-wizard-step-dots span {
+    display: grid;
+    place-items: center;
+    width: 29px;
+    height: 29px;
+    border: 1px solid rgba(148, 163, 184, .3);
+    border-radius: 50%;
+    color: #9aafbd;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.account-settings-section .ag-wizard-step-dots span.active,
+.account-settings-section .ag-wizard-step-dots span.completed {
+    color: #05251c;
+    background: #34d399;
+    border-color: #34d399;
+}
+
+.account-settings-section .ag-wizard-navigation {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 17px;
+}
+
+.account-settings-section .ag-wizard-navigation button {
+    min-width: 120px;
+    min-height: 43px;
+    padding: 10px 20px;
+    border: 1px solid #34d399;
+    border-radius: 10px;
+    background: #00d99a;
+    color: #05251c;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.account-settings-section .ag-wizard-navigation #agWizardBack {
+    background: transparent;
+    color: #34d399;
+}
+
+.account-settings-section .ag-wizard-navigation button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.account-settings-section .auth-layout.ag-account-wizard-ready {
+    display: block !important;
+}
+
+.account-settings-section .auth-layout.ag-account-wizard-ready > .auth-card {
+    display: none !important;
+    width: 100%;
+    max-width: 100%;
+}
+
+.account-settings-section .auth-layout.ag-account-wizard-ready > .auth-card.ag-account-step-active {
+    display: flex !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    margin: 0;
+}
+
+@media (max-width: 600px) {
+    .account-settings-section .ag-account-wizard {
+        padding: 16px;
+    }
+
+    .account-settings-section .ag-wizard-navigation button {
+        min-width: 0;
+        flex: 1;
+    }
+}
+
+
+/* AGENTGUARD V84 SECURITY INTELLIGENCE SPEED FIX */
+.activity-track {
+    animation-duration: 60000ms !important;
+    animation-timing-function: linear !important;
+}
+
+
+
+
+/* AAE v1 wallet authorization panel */
+.ag-wallet-auth-panel {
+    margin-top: 22px;
+    padding: 20px;
+    border: 1px solid rgba(98, 223, 195, .28);
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(7, 28, 35, .92), rgba(12, 24, 39, .94));
+}
+.ag-wallet-auth-heading, .ag-wallet-auth-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+.ag-wallet-auth-heading h3 { margin: 8px 0; color: #eaf8f5; font-size: 17px; }
+.ag-wallet-auth-heading p { margin: 0; color: #9fb4c3; font-size: 12px; line-height: 1.6; }
+.ag-wallet-network-badge { flex: 0 0 auto; padding: 7px 10px; border: 1px solid rgba(98,223,195,.35); border-radius: 20px; color: #75e6cf; font-size: 10px; font-weight: 800; }
+.ag-wallet-auth-controls { justify-content: flex-start; flex-wrap: wrap; margin: 17px 0 12px; }
+.ag-wallet-secondary, .ag-wallet-primary { min-height: 42px; padding: 10px 15px; border-radius: 8px; font-weight: 750; cursor: pointer; }
+.ag-wallet-secondary { border: 1px solid #4b7d83; background: transparent; color: #9cebdc; }
+.ag-wallet-primary { width: 100%; border: 0; background: #62dfc3; color: #071b1b; }
+.ag-wallet-primary:disabled, .ag-wallet-secondary:disabled { opacity: .5; cursor: not-allowed; }
+.ag-wallet-account { color: #c8d7e2; font-size: 12px; overflow-wrap: anywhere; }
+.ag-wallet-auth-status { min-height: 20px; margin: 12px 0; color: #b9c9d6; font-size: 12px; line-height: 1.6; }
+.ag-wallet-auth-status[data-state="success"] { color: #77e5c4; }
+.ag-wallet-auth-status[data-state="error"] { color: #ff9a9a; }
+.ag-wallet-auth-status[data-state="warning"] { color: #f5ce83; }
+.ag-wallet-safety-notice { display: grid; gap: 5px; padding: 11px 12px; border: 1px solid rgba(245, 206, 131, .22); border-radius: 8px; background: rgba(83, 58, 17, .18); }
+.ag-wallet-safety-notice strong { color: #f5ce83; font-size: 11px; }
+.ag-wallet-safety-notice span { color: #aebdca; font-size: 10px; line-height: 1.5; }
+@media (max-width: 600px) {
+    .ag-wallet-auth-heading { align-items: flex-start; flex-direction: column; }
+    .ag-wallet-auth-panel { padding: 15px; }
+    .ag-wallet-secondary { width: 100%; }
+}
+
+
+/* AGENTGUARDAI UNIVERSAL SECURITY INFRASTRUCTURE — DASHBOARD REFINEMENT */
+:root { --ag-bg:#070d18; --ag-surface:#0d1728; --ag-surface-raised:#111f33; --ag-border:rgba(148,180,207,.16); --ag-muted:#91a5bb; --ag-text:#e8f0f8; --ag-accent:#68e0c2; --ag-blue:#75a9ff; }
+body { background:radial-gradient(ellipse at 72% -10%,rgba(35,91,115,.20),transparent 38%),var(--ag-bg); color:var(--ag-text); }
+.sidebar { background:rgba(9,18,32,.97); border-right:1px solid var(--ag-border); }
+.brand { margin-bottom:34px; } .brand-icon { background:linear-gradient(145deg,#2a8b87,#2455a2); box-shadow:0 8px 24px rgba(43,142,143,.22); } .brand span { color:var(--ag-accent); }
+.sidebar nav { gap:7px; } .sidebar nav a { border:1px solid transparent; font-size:13px; }
+.sidebar nav a:hover,.sidebar nav a.active { background:rgba(73,133,171,.14); border-color:rgba(104,224,194,.20); color:#e9fffa; }
+.sidebar nav a.nav-primary-link { color:var(--ag-accent); background:rgba(66,174,151,.09); }
+.main-content { max-width:1720px; padding:30px clamp(18px,3vw,48px); }
+.topbar { padding:0 0 22px; border-bottom:1px solid var(--ag-border); } .topbar h1 { letter-spacing:-.04em; font-size:clamp(22px,2vw,30px); }
+.topbar-subtitle { color:var(--ag-muted); font-size:.62em; font-weight:500; letter-spacing:0; } .topbar p,.panel-heading p { color:var(--ag-muted); }
+.ag-command-center { margin-top:24px; padding:clamp(22px,3vw,38px); border:1px solid rgba(104,224,194,.19); border-radius:20px; background:linear-gradient(120deg,rgba(14,34,48,.96),rgba(11,22,39,.98) 62%,rgba(15,31,51,.96)); box-shadow:0 24px 70px rgba(0,0,0,.20); }
+.ag-command-intro h2 { max-width:760px; font-size:clamp(32px,4vw,54px); line-height:1.04; letter-spacing:-.055em; } .ag-command-intro>p { max-width:660px; color:#a9bdce; font-size:15px; line-height:1.8; }
+.ag-command-eyebrow,.ag-tx-eyebrow { color:var(--ag-accent); letter-spacing:.16em; } .ag-command-primary { background:linear-gradient(110deg,#6ce3c3,#68b9ce); color:#061923; border-radius:9px; box-shadow:0 8px 26px rgba(77,191,174,.16); }
+.ag-command-secondary { border:1px solid var(--ag-border); border-radius:9px; }
+.ag-command-status-panel,.ag-command-metric,.ag-command-product { background:rgba(5,14,27,.48); border:1px solid var(--ag-border); border-radius:13px; }
+.ag-command-status-panel { padding:20px; } .ag-command-live strong { color:#f3d28a; } .ag-command-metrics { gap:12px; } .ag-command-metric { padding:17px; } .ag-command-metric strong { color:#e8f8f5; }
+.ag-command-products { margin-top:30px; } .ag-command-product { padding:20px; transition:transform .2s ease,border-color .2s ease,background .2s ease; }
+.ag-command-product:hover { transform:translateY(-3px); border-color:rgba(104,224,194,.42); background:rgba(17,39,55,.82); }
+.ag-platform-principles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:26px; }
+.ag-platform-principles>div { display:grid; grid-template-columns:30px 1fr; column-gap:9px; align-items:center; padding:13px; border:1px solid var(--ag-border); border-radius:10px; background:rgba(5,14,27,.34); }
+.ag-platform-principles>div>span { grid-row:span 2; color:var(--ag-accent); font-size:11px; font-weight:800; } .ag-platform-principles strong { font-size:12px; } .ag-platform-principles small { color:var(--ag-muted); font-size:10px; line-height:1.45; }
+.ag-transaction-console { margin-top:26px; border:1px solid rgba(104,224,194,.24); border-radius:17px; background:linear-gradient(145deg,rgba(14,29,46,.98),rgba(9,19,33,.98)); box-shadow:0 20px 55px rgba(0,0,0,.18); }
+.ag-tx-heading { border-bottom:1px solid var(--ag-border); padding-bottom:20px; } .ag-tx-heading h2 { letter-spacing:-.035em; }
+.ag-tx-input-panel,.ag-tx-process-panel { background:rgba(5,13,25,.46); border:1px solid var(--ag-border); border-radius:12px; }
+.ag-tx-input-panel input,.ag-tx-input-panel select { background:#091525; border-color:rgba(145,165,187,.24); color:var(--ag-text); }
+.ag-tx-submit-area button,#evaluate-button { background:linear-gradient(110deg,#68dfc1,#6bbbd0); color:#061923; font-weight:850; border-radius:9px; }
+.ag-tx-results { border:1px solid var(--ag-border); border-radius:16px; background:var(--ag-surface); }
+.ag-public-progress { margin-top:28px; } .near-network-panel,.near-market-section,.panel,.ag-progress-card { border-radius:13px; }
+.protection-section { margin-top:28px; } .protection-section .dashboard-section-title { padding-bottom:8px; }
+footer { color:#71869b; border-top:1px solid var(--ag-border); }
+@media(max-width:900px) { .ag-platform-principles { grid-template-columns:repeat(2,minmax(0,1fr)); } .main-content { padding:22px 18px; } }
+@media(max-width:600px) { .ag-platform-principles { grid-template-columns:1fr 1fr; } .ag-command-center { padding:19px; border-radius:14px; } .ag-command-intro h2 { font-size:34px; } .topbar { align-items:flex-start; flex-direction:column; } .topbar-subtitle { display:block; margin-top:4px; } }
+
+/* =========================================================
+   AGENTGUARDAI V9 — SIDEBAR + DASHBOARD REFINEMENT
+   Preserves existing application structure and functionality.
+   ========================================================= */
+
+/* ---------- DESKTOP LAYOUT ---------- */
+
+@media (min-width: 901px) {
+
+    .dashboard {
+        display: flex;
+        align-items: stretch;
+        min-height: 100vh;
+    }
+
+    .dashboard > .sidebar {
+        position: sticky;
+        top: 0;
+        align-self: flex-start;
+        width: 268px;
+        flex: 0 0 268px;
+        height: 100vh;
+        min-height: 100vh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        z-index: 100;
+        transition: width .25s ease, flex-basis .25s ease;
+    }
+
+    .dashboard > .main-content {
+        flex: 1 1 0%;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        margin: 0;
+        transition: padding .25s ease;
+    }
+
+    /* Sidebar navigation */
+
+    .sidebar .main-navigation {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .sidebar .nav-group {
+        width: 100%;
+    }
+
+    .sidebar .nav-group > summary {
+        cursor: pointer;
+        user-select: none;
+        transition: color .2s ease;
+    }
+
+    .sidebar .nav-group > summary:hover {
+        color: var(--ag-accent);
+    }
+
+    .sidebar .nav-group a {
+        position: relative;
+        min-width: 0;
+        transition:
+            background .2s ease,
+            border-color .2s ease,
+            color .2s ease,
+            transform .2s ease;
+    }
+
+    .sidebar .nav-group a:hover {
+        transform: translateX(2px);
+    }
+
+    .sidebar .nav-group a.active {
+        background: rgba(104, 224, 194, .13);
+        border-color: rgba(104, 224, 194, .25);
+        color: #e9fff8;
+    }
+
+    .sidebar .nav-group a.active .nav-icon {
+        color: #8cf0d4;
+    }
+
+    /* Collapse button */
+
+    .ag-sidebar-collapse {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        border-color: var(--ag-border);
+        background: rgba(104, 224, 194, .07);
+        color: var(--ag-accent);
+        transition:
+            background .2s ease,
+            border-color .2s ease,
+            transform .2s ease;
+    }
+
+    .ag-sidebar-collapse:hover {
+        background: rgba(104, 224, 194, .17);
+        border-color: rgba(104, 224, 194, .4);
+    }
+
+    /* Correct collapsed sidebar flex sizing */
+
+    body.ag-sidebar-collapsed .dashboard > .sidebar {
+        width: 76px !important;
+        flex: 0 0 76px !important;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    body.ag-sidebar-collapsed .dashboard > .main-content {
+        flex: 1 1 0%;
+        width: auto !important;
+        min-width: 0;
+        max-width: none;
+        margin-left: 0 !important;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .brand {
+        position: relative;
+        justify-content: center;
+        margin-left: 0;
+        margin-right: 0;
+        margin-bottom: 54px;
+        padding: 0;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .brand h2 {
+        display: none !important;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .brand .brand-icon {
+        margin: 0 auto;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .ag-sidebar-collapse {
+        position: absolute;
+        top: 51px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 29px;
+        height: 29px;
+        font-size: 15px;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group-label {
+        display: none !important;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group {
+        margin: 5px 0;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 43px;
+        padding: 10px 5px;
+        font-size: 0 !important;
+        gap: 0;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group a .nav-icon {
+        display: inline-block;
+        width: 24px;
+        min-width: 24px;
+        margin: 0;
+        font-size: 19px;
+        text-align: center;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group > summary {
+        display: none !important;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .sidebar-footer {
+        display: none !important;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group a:hover::after,
+    body.ag-sidebar-collapsed .sidebar .nav-group a:focus-visible::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        left: calc(100% + 10px);
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 1500;
+        padding: 9px 12px;
+        border: 1px solid var(--ag-border);
+        border-radius: 8px;
+        background: #111c2b;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
+    }
+}
+
+/* ---------- DASHBOARD VISUAL REFINEMENT ---------- */
+
+.main-content {
+    min-width: 0;
+}
+
+.topbar {
+    gap: 20px;
+    align-items: center;
+}
+
+.topbar h1 {
+    line-height: 1.25;
+}
+
+.system-status {
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: border-color .2s ease, background .2s ease;
+}
+
+.ag-command-center {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.ag-command-center::after {
+    content: "";
+    position: absolute;
+    width: 280px;
+    height: 280px;
+    right: -140px;
+    bottom: -180px;
+    border-radius: 50%;
+    border: 1px solid rgba(104, 224, 194, .09);
+    box-shadow:
+        0 0 0 25px rgba(104, 224, 194, .025),
+        0 0 0 50px rgba(104, 224, 194, .018);
+    pointer-events: none;
+    z-index: -1;
+}
+
+.dashboard-section-title,
+.section-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.dashboard-section-title h2,
+.section-heading h2 {
+    line-height: 1.25;
+}
+
+.panel,
+.near-network-panel,
+.near-market-section,
+.developer-card,
+.auth-card {
+    transition:
+        border-color .2s ease,
+        box-shadow .2s ease;
+}
+
+.panel:hover,
+.near-network-panel:hover,
+.near-market-section:hover {
+    border-color: rgba(104, 224, 194, .23);
+}
+
+.panel-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.panel-heading h2 {
+    line-height: 1.3;
+}
+
+button {
+    transition:
+        filter .2s ease,
+        border-color .2s ease,
+        background .2s ease,
+        transform .2s ease;
+}
+
+button:not(:disabled):hover {
+    filter: brightness(1.08);
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+/* ---------- RESPONSIVE REFINEMENT ---------- */
+
+@media (max-width: 900px) {
+
+    .dashboard > .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(290px, 85vw);
+        height: 100vh;
+        height: 100dvh;
+        flex: none;
+        overflow-x: hidden;
+        overflow-y: auto;
+        z-index: 1100;
+    }
+
+    .dashboard > .main-content {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        margin: 0;
+        padding: 82px 22px 30px;
+    }
+
+    body.ag-sidebar-collapsed .dashboard > .sidebar {
+        width: min(290px, 85vw) !important;
+        flex: none !important;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .brand h2 {
+        display: block !important;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group-label {
+        display: block !important;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group a {
+        justify-content: flex-start;
+        font-size: 13px !important;
+        padding: 10px 12px;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .nav-group a .nav-icon {
+        font-size: 16px;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .sidebar-footer {
+        display: block !important;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .ag-sidebar-collapse {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .dashboard > .main-content {
+        padding: 78px 15px 24px;
+    }
+
+    .topbar {
+        gap: 14px;
+    }
+
+    .system-status {
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    .panel {
+        padding: 17px;
+        border-radius: 13px;
+    }
+
+    .dashboard-section-title,
+    .section-heading {
+        margin-top: 24px;
+    }
+}
+
+/* ---------- ACCESSIBILITY ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar,
+    .main-content,
+    .sidebar nav a,
+    .panel,
+    button {
+        transition: none !important;
+    }
+}
+
+
+/* =========================================================
+   AGENTGUARDAI V10 — AUTHORITATIVE SIDEBAR LAYOUT
+   Resolves legacy fixed/sticky positioning conflicts.
+   ========================================================= */
+
+@media (min-width: 901px) {
+
+    .dashboard {
+        display: flex !important;
+        flex-direction: row;
+        align-items: stretch;
+        min-height: 100vh;
+    }
+
+    .dashboard > .sidebar {
+        position: sticky !important;
+        top: 0;
+        left: auto;
+        bottom: auto;
+
+        display: flex;
+        flex-direction: column;
+
+        width: 268px !important;
+        flex: 0 0 268px !important;
+
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+
+        padding: 26px 17px 16px;
+
+        overflow: hidden;
+        overflow-x: hidden;
+
+        z-index: 1100;
+
+        transition:
+            width .25s ease,
+            flex-basis .25s ease;
+    }
+
+    .dashboard > .sidebar > .main-navigation {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+    }
+
+    .dashboard > .sidebar > .sidebar-footer {
+        display: block;
+        flex: 0 0 auto;
+
+        margin-top: auto;
+        padding: 14px 8px 4px;
+
+        border-top: 1px solid var(--ag-border);
+        background: rgba(9, 18, 32, .97);
+    }
+
+    .dashboard > .main-content {
+        position: relative;
+
+        flex: 1 1 0%;
+        width: auto !important;
+        min-width: 0;
+        max-width: none;
+
+        margin: 0 !important;
+    }
+
+    /* Collapsed desktop navigation */
+
+    body.ag-sidebar-collapsed .dashboard > .sidebar {
+        width: 76px !important;
+        flex: 0 0 76px !important;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    body.ag-sidebar-collapsed .dashboard > .main-content {
+        flex: 1 1 0%;
+        width: auto !important;
+        margin: 0 !important;
+        min-width: 0;
+    }
+
+    body.ag-sidebar-collapsed .sidebar .sidebar-footer {
+        display: none !important;
+    }
+}
+
+/* Preserve the existing mobile drawer behavior. */
+
+@media (max-width: 900px) {
+
+    .dashboard > .sidebar {
+        position: fixed !important;
+
+        width: min(290px, 85vw);
+        height: 100vh;
+        height: 100dvh;
+
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .dashboard > .sidebar > .main-navigation {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .dashboard > .sidebar > .sidebar-footer {
+        flex: 0 0 auto;
+        margin-top: auto;
+    }
+}
+
+/* =========================================================
+   AGENTGUARDAI V10 — FIXED DESKTOP SIDEBAR
+   ========================================================= */
+
+@media (min-width: 901px) {
+
+    .dashboard {
+        display: block !important;
+        min-height: 100vh;
+    }
+
+    .dashboard > .sidebar {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 268px !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        z-index: 1200;
+    }
+
+    .dashboard > .sidebar > .main-navigation {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .dashboard > .sidebar > .sidebar-footer {
+        flex: 0 0 auto;
+        margin-top: auto;
+    }
+
+    .dashboard > .main-content {
+        position: relative;
+        width: auto !important;
+        max-width: none;
+        min-width: 0;
+        margin-left: 268px !important;
+        margin-right: 0 !important;
+    }
+
+    body.ag-sidebar-collapsed .dashboard > .sidebar {
+        width: 76px !important;
+    }
+
+    body.ag-sidebar-collapsed .dashboard > .main-content {
+        margin-left: 76px !important;
+    }
+
+    body.ag-sidebar-collapsed .sidebar-footer {
+        display: none !important;
+    }
+}
+
+@media (max-width: 900px) {
+    .dashboard > .sidebar {
+        position: fixed !important;
+    }
+
+    .dashboard > .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+}
+
+/* ==================================================
+   AGENTGUARDAI V10 — SECURITY OPERATIONS COMMAND CENTRE
+   Sidebar positioning intentionally untouched.
+   ================================================== */
+
+.ag-soc {
+    margin-top: 20px;
+    padding: clamp(20px, 2.5vw, 34px);
+    border: 1px solid rgba(104,224,194,.18);
+    border-radius: 18px;
+    background:
+        radial-gradient(ellipse at 90% 0%, rgba(29,91,105,.17), transparent 42%),
+        linear-gradient(145deg, #101d2c, #0a1422 72%);
+    color: #e8f2f6;
+}
+
+.ag-soc-heading,
+.ag-soc-section-heading,
+.ag-soc-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.ag-soc-heading h2 {
+    margin: 12px 0 8px;
+    font-size: clamp(28px, 3vw, 42px);
+    letter-spacing: -.045em;
+}
+
+.ag-soc-heading h2 span {
+    color: #69dfc1;
+}
+
+.ag-soc-heading p {
+    max-width: 680px;
+    color: #a5b7c6;
+    line-height: 1.7;
+}
+
+.ag-soc-heading .ag-command-primary {
+    white-space: nowrap;
+}
+
+.ag-soc-status-strip {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 18px;
+    margin-top: 28px;
+    padding: 19px;
+    border: 1px solid rgba(120,157,179,.17);
+    border-radius: 12px;
+    background: rgba(4,13,24,.62);
+}
+
+.ag-soc-status-main {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.ag-soc-status-main small,
+.ag-soc-status-meta span {
+    display: block;
+    margin-bottom: 7px;
+    color: #8298a9;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .13em;
+}
+
+.ag-soc-status-main strong,
+.ag-soc-status-meta strong {
+    color: #e3f4f4;
+    font-size: 12px;
+}
+
+.ag-soc-status-meta {
+    padding-left: 18px;
+    border-left: 1px solid rgba(120,157,179,.17);
+}
+
+.ag-soc-indicator {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 10px;
+    border-radius: 50%;
+    background: #d4a84d;
+    box-shadow: 0 0 13px rgba(212,168,77,.45);
+}
+
+.ag-soc-indicator.is-online {
+    background: #59dfae;
+    box-shadow: 0 0 13px rgba(89,223,174,.5);
+}
+
+.ag-soc-indicator.is-offline {
+    background: #ed6573;
+    box-shadow: 0 0 13px rgba(237,101,115,.45);
+}
+
+.ag-soc-section-heading {
+    margin: 32px 0 15px;
+}
+
+.ag-soc-section-heading h3,
+.ag-soc-panel-heading h3 {
+    margin: 7px 0 0;
+    font-size: 18px;
+}
+
+.ag-soc-updated {
+    color: #8298a9;
+    font-size: 11px;
+}
+
+.ag-soc-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.ag-soc-card,
+.ag-soc-panel {
+    min-width: 0;
+    border: 1px solid rgba(120,157,179,.16);
+    border-radius: 12px;
+    background: rgba(5,14,26,.68);
+}
+
+.ag-soc-card {
+    padding: 17px;
+}
+
+.ag-soc-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #91a6b6;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .1em;
+}
+
+.ag-soc-card-icon {
+    color: #70dfc3;
+    font-size: 19px;
+}
+
+.ag-soc-card > strong {
+    display: block;
+    margin-top: 21px;
+    overflow-wrap: anywhere;
+    color: #e7f6f5;
+    font-size: clamp(18px, 2vw, 25px);
+    letter-spacing: -.035em;
+}
+
+.ag-soc-card p {
+    min-height: 34px;
+    margin: 8px 0 0;
+    color: #879cad;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.ag-soc-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(260px, .9fr);
+    gap: 14px;
+    margin-top: 15px;
+}
+
+.ag-soc-panel {
+    padding: 19px;
+}
+
+.ag-soc-panel-heading {
+    margin-bottom: 17px;
+}
+
+.ag-soc-panel-heading > a {
+    color: #6fdfc2;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.ag-soc-event {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 13px 0;
+    border-top: 1px solid rgba(120,157,179,.12);
+}
+
+.ag-soc-event strong {
+    display: block;
+    overflow-wrap: anywhere;
+    color: #dce9f0;
+    font-size: 12px;
+}
+
+.ag-soc-event small {
+    display: block;
+    margin-top: 6px;
+    color: #8196a8;
+    font-size: 10px;
+}
+
+.ag-soc-risk {
+    align-self: center;
+    color: #9fe6cf;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.ag-soc-risk.is-high {
+    color: #ff8790;
+}
+
+.ag-soc-risk.is-medium {
+    color: #e9c17a;
+}
+
+.ag-soc-empty {
+    padding: 22px 8px;
+    color: #8da1b0;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.ag-soc-action {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 14px 0;
+    border-top: 1px solid rgba(120,157,179,.12);
+    color: inherit;
+    text-decoration: none;
+}
+
+.ag-soc-action:hover {
+    color: #70dfc3;
+}
+
+.ag-soc-action-icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    place-items: center;
+    border: 1px solid rgba(104,224,194,.2);
+    border-radius: 9px;
+    color: #70dfc3;
+}
+
+.ag-soc-action > span:nth-child(2) {
+    min-width: 0;
+    flex: 1;
+}
+
+.ag-soc-action strong,
+.ag-soc-action small {
+    display: block;
+}
+
+.ag-soc-action strong {
+    font-size: 12px;
+}
+
+.ag-soc-action small {
+    margin-top: 5px;
+    color: #8298a9;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.ag-soc-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 15px;
+    border-top: 1px solid rgba(120,157,179,.13);
+    color: #71889a;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .09em;
+}
+
+@media (max-width: 1050px) {
+    .ag-soc-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ag-soc-workspace {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 650px) {
+    .ag-soc-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .ag-soc-status-strip {
+        grid-template-columns: 1fr;
+    }
+
+    .ag-soc-status-meta {
+        padding: 12px 0 0;
+        border-top: 1px solid rgba(120,157,179,.17);
+        border-left: 0;
+    }
+
+    .ag-soc-metrics {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .ag-soc-card {
+        padding: 13px;
+    }
+
+    .ag-soc-footer {
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 390px) {
+    .ag-soc-metrics {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* AG V10 WORKSPACE PRESENTATION */
+.ag-v10-workspace-inactive {
+  display: none !important;
+}
+.ag-v10-collapse-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid rgba(90, 205, 211, .28);
+  border-radius: 7px;
+  background: rgba(15, 42, 54, .48);
+  color: #9edfe1;
+  font: 600 11px/1.2 inherit;
+  letter-spacing: .035em;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+.ag-v10-collapse-toggle:hover {
+  border-color: rgba(90, 205, 211, .65);
+  background: rgba(15, 62, 72, .7);
+  color: #e4ffff;
+}
+.ag-v10-collapse-toggle:focus-visible {
+  outline: 2px solid #5acdd3;
+  outline-offset: 3px;
+}
+.ag-v10-collapse-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  background: rgba(90, 205, 211, .12);
+  font-size: 14px;
+  line-height: 1;
+}
+.ag-v10-collapsible-body[hidden] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ag-v10-collapsible-body {
+    animation: agV10WorkspaceReveal .16s ease-out;
+  }
+  @keyframes agV10WorkspaceReveal {
+    from { opacity: .72; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* AG V10 FIXED TOP HEADER */
+.main-content > .topbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 1100 !important;
+    background: rgba(7, 17, 29, 0.97) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(120, 160, 185, 0.18);
+    box-sizing: border-box;
+}
+
+
+/* AG V10 FIXED HEADER V2 */
+.main-content > header.topbar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 268px !important;
+    right: 0 !important;
+    width: auto !important;
+    z-index: 1500 !important;
+    box-sizing: border-box !important;
+    background: #081421 !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(120, 160, 185, 0.2) !important;
+}
+
+/* Reserve space for the fixed header */
+.dashboard > .main-content {
+    padding-top: 185px !important;
+}
+
+/* Collapsed sidebar */
+body.ag-sidebar-collapsed .main-content > header.topbar {
+    left: 76px !important;
+}
+
+/* Mobile layout */
+@media (max-width: 900px) {
+    .main-content > header.topbar {
+        left: 0 !important;
+    }
+
+    .dashboard > .main-content {
+        padding-top: 195px !important;
+    }
+}
+/* END AG V10 FIXED HEADER V2 */
+
+
+/* =====================================================
+   AGENTGUARDAI PREMIUM SOC HEADER
+   Visual refinement only — fixed positioning preserved.
+   ===================================================== */
+
+.main-content > header.topbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 28px !important;
+
+    padding: 25px clamp(24px, 3.2vw, 52px) 23px !important;
+
+    background:
+        radial-gradient(
+            ellipse at 12% 0%,
+            rgba(42, 177, 164, .10),
+            transparent 48%
+        ),
+        linear-gradient(
+            115deg,
+            rgba(7, 18, 31, .99),
+            rgba(10, 25, 39, .98)
+        ) !important;
+
+    border-bottom: 1px solid rgba(103, 180, 190, .19) !important;
+
+    box-shadow:
+        0 12px 35px rgba(0, 0, 0, .20),
+        0 1px 0 rgba(92, 224, 207, .05);
+
+    overflow: hidden;
+}
+
+/* Subtle premium accent */
+.main-content > header.topbar::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: min(310px, 35%);
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        #42e0c1,
+        rgba(66, 224, 193, .28),
+        transparent
+    );
+
+    pointer-events: none;
+}
+
+/* Brand typography */
+.main-content > header.topbar h1 {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 11px;
+
+    margin-bottom: 9px !important;
+
+    color: #f0f8ff;
+    font-size: clamp(25px, 2.4vw, 34px) !important;
+    font-weight: 750;
+    letter-spacing: -.055em;
+    line-height: 1.2;
+}
+
+.main-content > header.topbar h1 {
+    text-shadow: 0 0 25px rgba(100, 205, 210, .09);
+}
+
+.main-content > header.topbar .topbar-subtitle {
+    color: #91a9bb;
+    font-size: clamp(13px, 1.35vw, 17px);
+    font-weight: 450;
+    letter-spacing: -.015em;
+}
+
+.main-content > header.topbar p {
+    max-width: 850px;
+    margin: 0 !important;
+
+    color: #9aafc0;
+    font-size: 14px;
+    line-height: 1.65;
+    letter-spacing: .005em;
+}
+
+/* System status */
+.main-content > header.topbar .system-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 11px;
+
+    min-height: 46px;
+    padding: 11px 20px !important;
+
+    border: 1px solid rgba(52, 211, 153, .30) !important;
+    border-radius: 999px !important;
+
+    background: linear-gradient(
+        135deg,
+        rgba(16, 83, 66, .36),
+        rgba(10, 48, 46, .52)
+    ) !important;
+
+    color: #68e6ae !important;
+
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: .025em;
+
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .035),
+        0 0 24px rgba(40, 210, 145, .055);
+
+    white-space: nowrap;
+}
+
+.main-content > header.topbar .system-status .status-dot {
+    width: 9px;
+    height: 9px;
+    margin: 0 !important;
+    box-shadow: 0 0 12px currentColor;
+}
+
+/* Mobile header refinement */
+@media (max-width: 900px) {
+    .main-content > header.topbar {
+        gap: 12px !important;
+        padding: 18px 20px !important;
+    }
+}
+
+@media (max-width: 650px) {
+    .main-content > header.topbar {
+        align-items: center !important;
+        text-align: center !important;
+        padding: 18px 14px !important;
+    }
+
+    .main-content > header.topbar h1 {
+        justify-content: center;
+        font-size: 23px !important;
+    }
+
+    .main-content > header.topbar .topbar-subtitle {
+        font-size: 13px;
+    }
+
+    .main-content > header.topbar p {
+        font-size: 12px;
+    }
+
+    .main-content > header.topbar .system-status {
+        min-height: 36px;
+        padding: 8px 13px !important;
+        font-size: 11px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .main-content > header.topbar,
+    .main-content > header.topbar * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* END AGENTGUARDAI PREMIUM SOC HEADER */
+
+
+/* =====================================================
+   AGENTGUARDAI ADVANCED SOC HEADER V3
+   Fixed positioning and sidebar remain untouched.
+   ===================================================== */
+
+.main-content > header.topbar {
+    isolation: isolate;
+    position: fixed !important;
+    overflow: hidden !important;
+
+    background:
+        radial-gradient(
+            ellipse at 15% -35%,
+            rgba(48, 210, 185, .15),
+            transparent 48%
+        ),
+        radial-gradient(
+            ellipse at 88% 110%,
+            rgba(35, 113, 155, .10),
+            transparent 42%
+        ),
+        linear-gradient(
+            112deg,
+            #071421 0%,
+            #0a1b2a 48%,
+            #091725 100%
+        ) !important;
+
+    border-bottom: 1px solid rgba(102, 205, 204, .22) !important;
+
+    box-shadow:
+        0 14px 45px rgba(0, 0, 0, .28),
+        inset 0 1px 0 rgba(255, 255, 255, .025),
+        inset 0 -1px 0 rgba(68, 221, 194, .035);
+}
+
+/* Technical grid overlay */
+.main-content > header.topbar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+
+    background-image:
+        linear-gradient(rgba(119, 190, 199, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(119, 190, 199, .035) 1px, transparent 1px);
+
+    background-size: 34px 34px;
+
+    mask-image: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, .65),
+        transparent 85%
+    );
+}
+
+/* Brand area */
+.main-content > header.topbar > div:first-child {
+    position: relative;
+    z-index: 2;
+}
+
+.main-content > header.topbar > div:first-child::before {
+    content: "SECURITY OPERATIONS  /  CONTROL PLANE";
+    display: block;
+    margin-bottom: 9px;
+
+    color: #55cdbb;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .20em;
+}
+
+/* Brand name */
+.main-content > header.topbar h1 {
+    color: #f3fbff !important;
+    font-size: clamp(27px, 2.6vw, 36px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -.065em !important;
+    line-height: 1.12 !important;
+
+    text-shadow: 0 0 28px rgba(108, 219, 210, .10);
+}
+
+.main-content > header.topbar .topbar-subtitle {
+    color: #91aebe !important;
+    font-size: clamp(13px, 1.3vw, 17px) !important;
+    font-weight: 450 !important;
+    letter-spacing: -.015em !important;
+}
+
+/* Mission statement */
+.main-content > header.topbar p {
+    color: #a7bdca !important;
+    font-size: 13px !important;
+    letter-spacing: .012em;
+    line-height: 1.7 !important;
+}
+
+/* Premium status panel */
+.main-content > header.topbar .system-status {
+    position: relative;
+    z-index: 2;
+
+    min-width: 190px;
+    min-height: 52px;
+
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    padding: 12px 21px !important;
+
+    border: 1px solid rgba(57, 222, 164, .32) !important;
+    border-radius: 12px !important;
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(22, 104, 76, .25),
+            rgba(8, 49, 49, .42)
+        ) !important;
+
+    color: #78edb7 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: .045em;
+
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .045),
+        0 0 30px rgba(40, 215, 158, .055);
+}
+
+/* Status indicator */
+.main-content > header.topbar .system-status .status-dot {
+    width: 9px !important;
+    height: 9px !important;
+    flex: 0 0 9px;
+    margin: 0 !important;
+    border-radius: 50%;
+}
+
+/* Pulse only when status is not in the checking state */
+.main-content > header.topbar .system-status:not(.status-checking) .status-dot {
+    box-shadow: 0 0 0 4px rgba(47, 211, 145, .10),
+                0 0 15px rgba(47, 211, 145, .65);
+
+    animation: agV3StatusPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes agV3StatusPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 3px rgba(47, 211, 145, .08),
+                    0 0 10px rgba(47, 211, 145, .45);
+    }
+    50% {
+        box-shadow: 0 0 0 6px rgba(47, 211, 145, .04),
+                    0 0 19px rgba(47, 211, 145, .75);
+    }
+}
+
+/* Existing turquoise underline, refined */
+.main-content > header.topbar::after {
+    height: 2px !important;
+    width: min(390px, 42%) !important;
+
+    background: linear-gradient(
+        90deg,
+        #55e6c7,
+        rgba(66, 210, 188, .48),
+        transparent
+    ) !important;
+
+    box-shadow: 0 0 13px rgba(66, 224, 193, .28);
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+    .main-content > header.topbar {
+        gap: 16px !important;
+        padding: 18px 20px !important;
+    }
+}
+
+/* Mobile */
+@media (max-width: 650px) {
+    .main-content > header.topbar {
+        gap: 13px !important;
+        padding: 16px 14px !important;
+    }
+
+    .main-content > header.topbar > div:first-child::before {
+        font-size: 8px;
+        letter-spacing: .14em;
+    }
+
+    .main-content > header.topbar h1 {
+        font-size: 23px !important;
+        justify-content: center;
+    }
+
+    .main-content > header.topbar p {
+        font-size: 11px !important;
+    }
+
+    .main-content > header.topbar .system-status {
+        min-width: 0;
+        min-height: 36px;
+        padding: 8px 13px !important;
+        font-size: 11px !important;
+    }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .main-content > header.topbar *,
+    .main-content > header.topbar {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* END AGENTGUARDAI ADVANCED SOC HEADER V3 */
+
+
+/* AGENTGUARDAI V11 COMMAND CENTRE NETWORK PRESENTATION */
+.ag-v11-network-panel {
+    position: relative;
+    margin: 0 0 24px;
+    padding: clamp(18px, 2.1vw, 27px);
+    overflow: hidden;
+    border: 1px solid rgba(103, 180, 190, .17);
+    border-radius: 18px;
+    background:
+        radial-gradient(ellipse at 8% 0%, rgba(57, 205, 179, .075), transparent 36%),
+        linear-gradient(135deg, rgba(10, 25, 39, .96), rgba(8, 19, 31, .96));
+    box-shadow: 0 14px 36px rgba(0, 0, 0, .15), inset 0 1px 0 rgba(255,255,255,.025);
+}
+.ag-v11-network-header,
+.ag-v11-network-card-top,
+.ag-v11-network-name,
+.ag-v11-network-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+.ag-v11-network-header { margin-bottom: 18px; }
+.ag-v11-network-heading-group h3 {
+    margin-top: 5px;
+    color: #e7f4f7;
+    font-size: 19px;
+    letter-spacing: -.025em;
+}
+.ag-v11-refresh {
+    border: 1px solid rgba(83, 204, 190, .28);
+    border-radius: 8px;
+    padding: 8px 12px;
+    background: rgba(28, 105, 99, .16);
+    color: #a7e8dc;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ag-v11-refresh:hover { background: rgba(28, 125, 111, .28); }
+.ag-v11-refresh:disabled { opacity: .55; cursor: wait; }
+.ag-v11-network-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+    gap: 14px;
+}
+.ag-v11-network-card {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid rgba(123, 165, 183, .15);
+    border-radius: 13px;
+    background: rgba(7, 18, 29, .62);
+}
+.ag-v11-network-name { justify-content: flex-start; min-width: 0; }
+.ag-v11-network-name > div { display: grid; gap: 4px; min-width: 0; }
+.ag-v11-network-name strong { color: #e3f0f4; font-size: 13px; }
+.ag-v11-network-name small {
+    color: #7893a4;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .11em;
+}
+.ag-v11-network-symbol {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border: 1px solid rgba(80, 213, 187, .25);
+    border-radius: 10px;
+    background: rgba(51, 188, 160, .11);
+    color: #79e2c9;
+    font-size: 16px;
+    font-weight: 800;
+}
+.ag-v11-bnb-symbol {
+    border-color: rgba(239, 190, 83, .25);
+    background: rgba(211, 158, 50, .10);
+    color: #e8c36e;
+}
+.ag-v11-state {
+    flex: 0 0 auto;
+    padding: 6px 9px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .08em;
+}
+.ag-v11-state.is-live {
+    border-color: rgba(55, 215, 157, .25);
+    background: rgba(30, 142, 102, .13);
+    color: #72e4ae;
+}
+.ag-v11-state.is-checking {
+    border-color: rgba(102, 173, 205, .2);
+    background: rgba(55, 114, 151, .12);
+    color: #9ccbe0;
+}
+.ag-v11-state.is-limited {
+    border-color: rgba(222, 174, 81, .25);
+    background: rgba(164, 117, 37, .12);
+    color: #e4c27c;
+}
+.ag-v11-near-metrics { margin-top: 22px; }
+.ag-v11-primary-metric { display: grid; gap: 6px; }
+.ag-v11-primary-metric small,
+.ag-v11-secondary-metric small {
+    color: #7893a4;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+.ag-v11-primary-metric strong {
+    color: #f0fafb;
+    font-size: clamp(25px, 3vw, 35px);
+    font-weight: 750;
+    letter-spacing: -.045em;
+}
+.ag-v11-secondary-metric { margin-top: 13px; display: grid; gap: 5px; }
+.ag-v11-secondary-metric strong {
+    overflow: hidden;
+    color: #a8c4cf;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ag-v11-network-foot {
+    flex-wrap: wrap;
+    margin-top: 17px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(123, 165, 183, .12);
+    color: #77909f;
+    font-size: 10px;
+    line-height: 1.5;
+}
+.ag-v11-bnb-body { margin-top: 25px; }
+.ag-v11-bnb-body strong { color: #e5edf0; font-size: 15px; }
+.ag-v11-bnb-body p {
+    margin-top: 9px;
+    color: #8fa6b3;
+    font-size: 12px;
+    line-height: 1.7;
+}
+.ag-v11-network-note {
+    margin-top: 15px;
+    color: #718998;
+    font-size: 10px;
+    line-height: 1.6;
+}
+@media (max-width: 760px) {
+    .ag-v11-network-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+    .ag-v11-network-header { align-items: flex-start; }
+    .ag-v11-network-card { padding: 14px; }
+    .ag-v11-network-foot { align-items: flex-start; flex-direction: column; gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ag-v11-network-panel *, .ag-v11-network-panel { animation: none !important; transition: none !important; }
+}
+/* AGENTGUARDAI V12 WORKSPACE EXPERIENCE */
+.ag-v10-collapse-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 32px;
+    margin-left: 12px;
+    padding: 6px 10px;
+    border: 1px solid rgba(115, 180, 194, .22);
+    border-radius: 8px;
+    background: rgba(16, 39, 53, .55);
+    color: #a9c8d2;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.ag-v10-collapse-toggle:hover {
+    border-color: rgba(87, 205, 185, .48);
+    background: rgba(29, 92, 88, .28);
+    color: #d9f6ef;
+}
+.ag-v10-collapse-toggle:focus-visible,
+#mainSidebar nav a:focus-visible,
+#mainSidebar nav summary:focus-visible {
+    outline: 2px solid #65d9c1;
+    outline-offset: 3px;
+}
+.ag-v10-collapsible-body[hidden] { display: none !important; }
+#mainSidebar nav details.nav-group > summary { cursor: pointer; }
+@media (max-width: 600px) {
+    .ag-v10-collapse-toggle { margin: 8px 0 0; min-height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ag-v10-collapse-toggle { transition: none; }
+}
+
+/* AGENTGUARDAI V13 SECURITY INTELLIGENCE PRESENTATION */
+.ag-v13-intel { margin: 26px 0 8px; padding: 24px; border: 1px solid rgba(119,150,190,.2); border-radius: 18px; background: linear-gradient(145deg, rgba(15,27,46,.96), rgba(9,17,31,.96)); color: #e8eef8; }
+.ag-v13-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:16px; }
+.ag-v13-kicker { display:block; color:#8fb8ee; font-size:10px; font-weight:800; letter-spacing:.16em; margin-bottom:8px; }
+.ag-v13-head h3 { margin:0 0 6px; font-size:21px; color:#f5f8ff; }
+.ag-v13-head p { margin:0; color:#aab8cc; font-size:13px; line-height:1.55; max-width:680px; }
+.ag-v13-refresh { flex:0 0 auto; border:1px solid rgba(140,177,225,.35); border-radius:9px; padding:10px 14px; color:#eaf3ff; background:rgba(48,91,145,.25); cursor:pointer; font-weight:700; }
+.ag-v13-refresh:hover { background:rgba(48,91,145,.45); }
+.ag-v13-refresh:disabled { opacity:.55; cursor:wait; }
+.ag-v13-source { padding:10px 12px; border-radius:8px; background:rgba(120,150,190,.09); color:#b9c9dc; font-size:12px; margin-bottom:15px; }
+.ag-v13-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.ag-v13-metrics article { min-width:0; padding:15px; border:1px solid rgba(130,160,200,.16); border-radius:12px; background:rgba(255,255,255,.025); }
+.ag-v13-metrics article > span { display:block; color:#a8b7ca; font-size:10px; font-weight:800; letter-spacing:.1em; }
+.ag-v13-metrics article > strong { display:block; margin:8px 0 4px; color:#f4f7fc; font-size:28px; line-height:1; }
+.ag-v13-metrics article > small { color:#91a2b8; font-size:11px; }
+.ag-v13-metrics .ag-v13-high { border-top:2px solid #ef7777; }
+.ag-v13-metrics .ag-v13-medium { border-top:2px solid #e9b75c; }
+.ag-v13-metrics .ag-v13-low { border-top:2px solid #55c69b; }
+.ag-v13-grid { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:14px; margin-top:14px; }
+.ag-v13-card { min-width:0; padding:17px; border:1px solid rgba(130,160,200,.16); border-radius:12px; background:rgba(255,255,255,.025); }
+.ag-v13-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; }
+.ag-v13-card-head h4 { margin:0; color:#eef4fc; font-size:14px; }
+.ag-v13-card-head span { color:#8498b2; font-size:10px; text-align:right; }
+.ag-v13-bar-row { margin:13px 0; }
+.ag-v13-bar-label { display:flex; justify-content:space-between; gap:10px; margin-bottom:7px; color:#bac8da; font-size:12px; }
+.ag-v13-bar-label strong { color:#edf3fb; }
+.ag-v13-track { height:9px; border-radius:20px; background:rgba(140,160,190,.15); overflow:hidden; }
+.ag-v13-fill { display:block; height:100%; border-radius:20px; min-width:0; }
+.ag-v13-fill.is-high { background:#e87575; }
+.ag-v13-fill.is-medium { background:#e5b45d; }
+.ag-v13-fill.is-low { background:#4dbb91; }
+.ag-v13-timeline { display:grid; gap:0; }
+.ag-v13-event { display:flex; align-items:flex-start; gap:11px; padding:11px 0; border-bottom:1px solid rgba(130,160,200,.12); }
+.ag-v13-event:last-child { border-bottom:0; }
+.ag-v13-event-dot { width:9px; height:9px; flex:0 0 9px; margin-top:4px; border-radius:50%; background:#58bd96; }
+.ag-v13-event-dot.is-high { background:#e87575; box-shadow:0 0 0 4px rgba(232,117,117,.1); }
+.ag-v13-event-dot.is-medium { background:#e5b45d; box-shadow:0 0 0 4px rgba(229,180,93,.1); }
+.ag-v13-event > div { min-width:0; }
+.ag-v13-event strong { display:block; overflow-wrap:anywhere; color:#e9f0fa; font-size:12px; }
+.ag-v13-event small { display:block; margin-top:4px; color:#91a3ba; font-size:10px; line-height:1.5; }
+.ag-v13-empty { color:#94a6bd; font-size:12px; line-height:1.5; }
+.ag-v13-footnote { margin:15px 0 0; color:#8193aa; font-size:10px; line-height:1.6; }
+@media (max-width:900px) { .ag-v13-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .ag-v13-grid { grid-template-columns:1fr; } }
+@media (max-width:600px) { .ag-v13-intel { padding:16px; } .ag-v13-head { flex-direction:column; } .ag-v13-refresh { width:100%; } .ag-v13-metrics article { padding:12px; } .ag-v13-metrics article > strong { font-size:24px; } .ag-v13-card-head { align-items:flex-start; flex-direction:column; } .ag-v13-card-head span { text-align:left; } }
+
+/* AGENTGUARDAI V14 THREAT INVESTIGATION PRESENTATION */
+.ag-v14-investigation { margin:22px 0 10px; padding:23px; border:1px solid rgba(115,151,195,.22); border-radius:18px; color:#eaf0f8; background:linear-gradient(145deg,rgba(14,27,46,.97),rgba(8,17,31,.97)); }
+.ag-v14-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:16px; }
+.ag-v14-kicker { display:block; margin-bottom:7px; color:#8fb8ed; font-size:10px; font-weight:800; letter-spacing:.15em; }
+.ag-v14-heading h3 { margin:0 0 6px; color:#f4f7fc; font-size:21px; }
+.ag-v14-heading p { margin:0; max-width:720px; color:#aab9cc; font-size:13px; line-height:1.55; }
+.ag-v14-button { flex:0 0 auto; padding:10px 14px; border:1px solid rgba(140,177,225,.35); border-radius:9px; background:rgba(48,91,145,.25); color:#edf5ff; font-weight:700; cursor:pointer; }
+.ag-v14-button:disabled { opacity:.55; cursor:wait; }
+.ag-v14-status { margin-bottom:14px; padding:10px 12px; border-radius:8px; background:rgba(120,150,190,.09); color:#b9c9dc; font-size:12px; }
+.ag-v14-layout { display:grid; grid-template-columns:minmax(260px,.78fr) minmax(0,1.22fr); gap:14px; align-items:start; }
+.ag-v14-list-card,.ag-v14-detail-card { min-width:0; padding:16px; border:1px solid rgba(130,160,200,.16); border-radius:13px; background:rgba(255,255,255,.025); }
+.ag-v14-list-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+.ag-v14-list-head h4,.ag-v14-detail-head h4 { margin:0; color:#edf3fb; font-size:14px; }
+.ag-v14-filter { display:grid; gap:4px; color:#93a6bf; font-size:10px; }
+.ag-v14-filter select { max-width:150px; padding:7px 9px; border:1px solid rgba(130,160,200,.25); border-radius:7px; background:#14243a; color:#eaf1fb; font-size:11px; }
+.ag-v14-records { display:grid; gap:8px; max-height:540px; overflow:auto; }
+.ag-v14-record { width:100%; padding:12px; text-align:left; border:1px solid rgba(130,160,200,.13); border-radius:9px; background:rgba(255,255,255,.025); color:#eaf0f8; cursor:pointer; }
+.ag-v14-record:hover,.ag-v14-record.is-selected { border-color:rgba(106,165,230,.6); background:rgba(48,91,145,.18); }
+.ag-v14-record-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.ag-v14-record-top strong { min-width:0; overflow-wrap:anywhere; font-size:12px; }
+.ag-v14-record small { display:block; margin-top:6px; color:#91a3ba; font-size:10px; line-height:1.5; }
+.ag-v14-mini-badge,.ag-v14-risk-badge { flex:0 0 auto; padding:5px 8px; border-radius:20px; font-style:normal; font-size:10px; font-weight:800; background:rgba(140,160,190,.14); color:#c7d4e5; }
+.ag-v14-mini-badge.is-high,.ag-v14-risk-badge.is-high { color:#ffaaaa; background:rgba(220,85,85,.14); }
+.ag-v14-mini-badge.is-medium,.ag-v14-risk-badge.is-medium { color:#f3ce83; background:rgba(215,160,65,.14); }
+.ag-v14-mini-badge.is-low,.ag-v14-risk-badge.is-low { color:#8de0bd; background:rgba(65,175,130,.14); }
+.ag-v14-detail-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:13px; border-bottom:1px solid rgba(130,160,200,.13); }
+.ag-v14-detail-head .ag-v14-kicker { margin-bottom:5px; }
+.ag-v14-summary { margin:14px 0; padding:14px; border-radius:10px; background:rgba(120,150,190,.08); }
+.ag-v14-summary strong { color:#f1f6fd; font-size:14px; }
+.ag-v14-summary p { margin:6px 0 0; color:#a9b9cc; font-size:12px; line-height:1.6; }
+.ag-v14-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.ag-v14-field { min-width:0; padding:10px; border:1px solid rgba(130,160,200,.12); border-radius:8px; background:rgba(255,255,255,.02); }
+.ag-v14-field span { display:block; color:#8fa3bc; font-size:9px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.ag-v14-field p { margin:5px 0 0; color:#e0e9f5; font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
+.ag-v14-evidence { margin-top:16px; }
+.ag-v14-evidence h5 { margin:0 0 8px; color:#e9f0fa; font-size:12px; }
+.ag-v14-evidence ul { margin:0; padding-left:19px; color:#b8c7d9; font-size:11px; line-height:1.7; }
+.ag-v14-evidence li { margin:4px 0; overflow-wrap:anywhere; }
+.ag-v14-evidence .ag-v14-muted,.ag-v14-empty { color:#8fa2ba; font-size:11px; line-height:1.6; }
+.ag-v14-record-note { margin:16px 0 0; color:#8295ad; font-size:10px; line-height:1.5; overflow-wrap:anywhere; }
+.ag-v14-disclaimer { margin:14px 0 0; color:#8294aa; font-size:10px; line-height:1.6; }
+@media(max-width:900px) { .ag-v14-layout { grid-template-columns:1fr; } .ag-v14-records { max-height:360px; } }
+@media(max-width:600px) { .ag-v14-investigation { padding:15px; } .ag-v14-heading { flex-direction:column; } .ag-v14-button { width:100%; } .ag-v14-list-head { align-items:flex-start; flex-direction:column; } .ag-v14-fields { grid-template-columns:1fr; } .ag-v14-detail-head { align-items:flex-start; flex-direction:column; } }
+
+
+/* AGENTGUARDAI_V15_HEADER_ACCESS */
+.main-content > header.topbar {
+    position: fixed !important;
+    top: 0 !important;
+    z-index: 1150 !important;
+    box-sizing: border-box;
+}
+.main-content > header.topbar .ag-v15-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    min-width: 0;
+    flex: 0 1 auto;
+}
+.ag-v15-access-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.ag-v15-header-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 39px;
+    padding: 9px 13px;
+    border: 1px solid rgba(111, 191, 190, .32);
+    border-radius: 10px;
+    color: #eaf7f7 !important;
+    background: rgba(15, 40, 54, .88);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 750;
+    text-decoration: none !important;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.ag-v15-header-button:hover {
+    border-color: rgba(82, 224, 195, .75);
+    background: rgba(27, 73, 82, .92);
+    transform: translateY(-1px);
+}
+.ag-v15-wallet-button {
+    border-color: rgba(66, 224, 193, .48);
+    background: linear-gradient(135deg, rgba(18, 105, 91, .92), rgba(15, 63, 78, .96));
+}
+.ag-v15-wallet-indicator {
+    max-width: 150px;
+    overflow: hidden;
+    color: #a8c7cf;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+@media (max-width: 900px) {
+    .main-content > header.topbar {
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+    }
+    .main-content > header.topbar .ag-v15-header-actions {
+        flex-wrap: wrap;
+    }
+}
+@media (max-width: 650px) {
+    .main-content > header.topbar {
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 13px 12px !important;
+    }
+    .main-content > header.topbar .ag-v15-header-actions {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .ag-v15-access-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+    }
+    .ag-v15-header-button { min-height: 37px; padding: 8px 9px; font-size: 11px; }
+    .ag-v15-wallet-indicator {
+        grid-column: 1 / -1;
+        max-width: 100%;
+        text-align: center;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ag-v15-header-button { transition: none !important; }
+    .ag-v15-header-button:hover { transform: none; }
+}
+
+
+
+/* AGENTGUARDAI_V15_1_AUTHENTICATED_HEADER */
+.ag-v15-header-button[hidden] {
+    display: none !important;
+}
+.ag-v15-logout-button {
+    border-color: rgba(89, 207, 177, .5);
+    background: linear-gradient(135deg, rgba(16, 91, 79, .96), rgba(13, 58, 72, .96));
+}
+.ag-v15-access-actions.ag-v15-authenticated {
+    justify-content: flex-end;
+}
+
+
+
+/* AGENTGUARDAI_V15_2_WALLET_PENDING_VISIBILITY */
+.ag-v15-wallet-button[hidden] {
+    display: none !important;
+}
+.ag-v15-access-actions:not(.ag-v15-authenticated) .ag-v15-wallet-button,
+.ag-v15-access-actions.ag-v15-authenticated .ag-v15-wallet-button:not([hidden]) {
+    display: inline-flex;
+}
+
+
+
+/* AGENTGUARDAI_V15_3_HIDE_AUTH_CARD */
+#account-access[hidden] {
+    display: none !important;
+}
+
+
+
+/* AGENTGUARDAI_V15_4_HEADER_POLISH
+   Align brand, system health and account/wallet controls.
+   Scoped to the V15 header; does not alter sidebar/workspaces. */
+@media (min-width: 901px) {
+    .main-content > header.topbar {
+        display: grid !important;
+        grid-template-columns: minmax(360px, 1fr) auto auto;
+        align-items: center !important;
+        justify-content: initial !important;
+        column-gap: clamp(18px, 2.2vw, 34px);
+        row-gap: 0;
+        min-height: 142px;
+        padding: 22px clamp(24px, 3vw, 46px) !important;
+        box-sizing: border-box;
+    }
+
+    .main-content > header.topbar > div:first-child {
+        min-width: 0;
+        max-width: 720px;
+        align-self: center;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: contents !important;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        grid-column: 2;
+        grid-row: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 190px;
+        min-height: 58px;
+        padding: 12px 20px;
+        margin: 0;
+        white-space: nowrap;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        grid-column: 3;
+        grid-row: 1;
+        display: flex !important;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: nowrap !important;
+        gap: 10px;
+        min-width: 0;
+        max-width: 470px;
+    }
+
+    .main-content > header.topbar .ag-v15-header-button {
+        flex: 0 0 auto;
+        min-height: 42px;
+        padding: 10px 15px;
+        border-radius: 11px;
+        font-size: 12px;
+    }
+
+    .main-content > header.topbar .ag-v15-wallet-indicator {
+        max-width: 132px;
+        font-size: 10px;
+        text-align: left;
+    }
+}
+
+/* Tablet: brand on top, status and access controls in a balanced row. */
+@media (min-width: 651px) and (max-width: 900px) {
+    .main-content > header.topbar {
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 14px !important;
+        padding: 20px 22px !important;
+        min-height: 0;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: flex !important;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        min-height: 44px;
+        min-width: 160px;
+        padding: 9px 14px;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+}
+
+/* Phone: compact brand, then status, then clearly grouped actions. */
+@media (max-width: 650px) {
+    .main-content > header.topbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+        min-height: 0;
+        padding: 14px 14px 13px !important;
+        text-align: left !important;
+    }
+
+    .main-content > header.topbar > div:first-child {
+        width: 100%;
+        max-width: none;
+        text-align: left !important;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        position: static !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 9px !important;
+        width: 100%;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        position: static !important;
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        min-height: 39px;
+        padding: 8px 12px;
+        box-sizing: border-box;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: flex !important;
+        align-items: center;
+        justify-content: center !important;
+        flex-wrap: wrap !important;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .main-content > header.topbar .ag-v15-header-button {
+        min-height: 39px;
+        padding: 9px 12px;
+        font-size: 11px;
+    }
+
+    .main-content > header.topbar .ag-v15-wallet-indicator {
+        max-width: 100%;
+        text-align: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .main-content > header.topbar .ag-v15-header-button {
+        transition: none !important;
+    }
+}
+
+
+
+/* AGENTGUARDAI_V15_5_SINGLE_ROW_HEADER
+   Keep system status and account/wallet actions horizontally aligned.
+   Brand remains grouped on the left. */
+@media (min-width: 901px) {
+    .main-content > header.topbar {
+        display: grid !important;
+        grid-template-columns: minmax(330px, 1fr) auto auto;
+        align-items: center !important;
+        justify-content: stretch !important;
+        column-gap: clamp(16px, 2vw, 30px);
+        min-height: 170px;
+        padding: 22px clamp(24px, 3vw, 46px) !important;
+        box-sizing: border-box;
+    }
+
+    .main-content > header.topbar > div:first-child {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+        max-width: 660px;
+        align-self: center;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: contents !important;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: center;
+        justify-self: center;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        min-width: 190px;
+        min-height: 56px;
+        margin: 0 !important;
+        padding: 11px 18px;
+        white-space: nowrap;
+        box-sizing: border-box;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        grid-column: 3;
+        grid-row: 1;
+        align-self: center;
+        justify-self: end;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        flex-wrap: nowrap !important;
+        gap: 10px;
+        min-width: 0;
+        max-width: 520px;
+    }
+
+    .main-content > header.topbar .ag-v15-header-button {
+        flex: 0 0 auto;
+        min-height: 42px;
+        padding: 10px 15px;
+        white-space: nowrap;
+    }
+
+    .main-content > header.topbar .ag-v15-wallet-indicator {
+        flex: 0 1 auto;
+        max-width: 145px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: center;
+    }
+}
+
+/* Medium screens: status and wallet/account actions share one horizontal row. */
+@media (min-width: 651px) and (max-width: 1100px) {
+    .main-content > header.topbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 14px !important;
+        min-height: 0;
+        padding: 18px 22px !important;
+    }
+
+    .main-content > header.topbar > div:first-child {
+        width: 100%;
+        max-width: none;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: nowrap !important;
+        gap: 14px;
+        width: 100%;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        display: inline-flex !important;
+        flex: 0 0 auto;
+        min-width: 170px;
+        min-height: 44px;
+        margin: 0 !important;
+        padding: 8px 14px;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        flex-wrap: nowrap !important;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .main-content > header.topbar .ag-v15-header-button {
+        min-height: 39px;
+        padding: 8px 11px;
+        font-size: 11px;
+    }
+
+    .main-content > header.topbar .ag-v15-wallet-indicator {
+        max-width: 125px;
+    }
+}
+
+/* Small screens intentionally stack to prevent clipped controls. */
+@media (max-width: 650px) {
+    .main-content > header.topbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 11px !important;
+        min-height: 0;
+        padding: 14px !important;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 9px !important;
+        width: 100%;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        display: flex !important;
+        width: 100%;
+        min-height: 40px;
+        margin: 0 !important;
+        box-sizing: border-box;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-wrap: wrap !important;
+        gap: 8px;
+        width: 100%;
+    }
+}
+
+
+
+/* AGENTGUARDAI_V15_6_WALLET_STATUS_BELOW_BUTTON
+   Put the wallet connection status directly beneath its button.
+   Keep Log in/Log out aligned alongside the wallet control. */
+@media (min-width: 651px) {
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: grid !important;
+        grid-template-columns: max-content max-content;
+        grid-template-rows: auto auto;
+        align-items: center !important;
+        justify-content: end !important;
+        justify-items: center;
+        column-gap: 12px;
+        row-gap: 3px;
+    }
+
+    .main-content > header.topbar #agV15WalletConnect {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: center;
+    }
+
+    .main-content > header.topbar #agV15WalletIndicator {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: center;
+        max-width: 190px;
+        width: max-content;
+        text-align: center;
+        line-height: 1.25;
+        margin: 0;
+    }
+
+    .main-content > header.topbar #agV15HeaderLogout {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+        justify-self: center;
+    }
+
+    .main-content > header.topbar #agV15AccountLink {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+        justify-self: center;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions.ag-v15-authenticated {
+        justify-content: end !important;
+    }
+}
+
+/* Keep compact, readable stacking on phones. */
+@media (max-width: 650px) {
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-wrap: wrap !important;
+        gap: 7px 10px;
+    }
+
+    .main-content > header.topbar #agV15WalletIndicator {
+        flex-basis: 100%;
+        max-width: 100%;
+        width: auto;
+        text-align: center;
+        order: 2;
+    }
+
+    .main-content > header.topbar #agV15WalletConnect {
+        order: 1;
+    }
+
+    .main-content > header.topbar #agV15HeaderLogout,
+    .main-content > header.topbar #agV15AccountLink {
+        order: 3;
+    }
+}
+
+
+
+/* AGENTGUARDAI_V15_8_STACKED_HEADER_CONTROLS
+   Brand left. On the right: System Online on top;
+   Connect Wallet and Log out underneath; wallet status under its button. */
+@media (min-width: 901px) {
+    .main-content > header.topbar {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) minmax(330px, 470px);
+        align-items: center !important;
+        column-gap: clamp(24px, 3vw, 48px);
+        min-height: 184px;
+        padding: 22px clamp(26px, 3vw, 46px) !important;
+        box-sizing: border-box;
+    }
+
+    .main-content > header.topbar > div:first-child {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+        max-width: 680px;
+        align-self: center;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        grid-column: 2;
+        grid-row: 1;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 14px !important;
+        width: 100%;
+        min-width: 0;
+        position: static !important;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        order: 1;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: min(100%, 290px);
+        min-height: 48px;
+        margin: 0 !important;
+        padding: 9px 18px;
+        box-sizing: border-box;
+        white-space: nowrap;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        order: 2;
+        display: grid !important;
+        grid-template-columns: minmax(150px, max-content) minmax(110px, max-content);
+        grid-template-rows: auto auto;
+        align-items: center !important;
+        justify-content: center !important;
+        justify-items: center;
+        column-gap: 18px;
+        row-gap: 4px;
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+    }
+
+    .main-content > header.topbar #agV15WalletConnect,
+    .main-content > header.topbar #agV15AccountLink {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: center;
+    }
+
+    .main-content > header.topbar #agV15WalletIndicator {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: center;
+        display: block;
+        width: max-content;
+        max-width: 200px;
+        margin: 0;
+        text-align: center;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+
+    .main-content > header.topbar #agV15HeaderLogout {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: center;
+        justify-self: center;
+    }
+
+    .main-content > header.topbar .ag-v15-header-button {
+        min-height: 42px;
+        padding: 10px 16px;
+        white-space: nowrap;
+    }
+}
+
+/* Tablet: same hierarchy, with controls grouped below the brand. */
+@media (min-width: 651px) and (max-width: 900px) {
+    .main-content > header.topbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 14px !important;
+        min-height: 0;
+        padding: 20px 22px !important;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        gap: 10px !important;
+        width: 100%;
+        position: static !important;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        display: inline-flex !important;
+        min-width: 190px;
+        min-height: 42px;
+        margin: 0 !important;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: grid !important;
+        grid-template-columns: max-content max-content;
+        grid-template-rows: auto auto;
+        align-items: center !important;
+        justify-content: center !important;
+        justify-items: center;
+        gap: 4px 14px;
+        width: 100%;
+    }
+}
+
+/* Mobile: stack all header controls to avoid clipping. */
+@media (max-width: 650px) {
+    .main-content > header.topbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 11px !important;
+        min-height: 0;
+        padding: 14px !important;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 9px !important;
+        width: 100%;
+        position: static !important;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        display: flex !important;
+        width: 100%;
+        min-height: 40px;
+        margin: 0 !important;
+        box-sizing: border-box;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-wrap: wrap !important;
+        gap: 8px 10px;
+        width: 100%;
+    }
+
+    .main-content > header.topbar #agV15WalletIndicator {
+        flex-basis: 100%;
+        order: 2;
+        text-align: center;
+    }
+}
+
+
+
+/* AGENTGUARDAI_V15_9_SYSTEM_ONLINE_RIGHT_EDGE
+   Keep System Online alone at the far right edge of the header.
+   Keep account/wallet controls grouped below it. */
+@media (min-width: 901px) {
+    .main-content > header.topbar {
+        grid-template-columns: minmax(0, 1fr) minmax(330px, 470px) !important;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        justify-self: end !important;
+        align-items: flex-end !important;
+        width: 100%;
+        max-width: 470px;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        align-self: flex-end !important;
+        justify-self: end !important;
+        margin-right: 0 !important;
+        width: min(100%, 290px);
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        justify-content: end !important;
+        justify-items: center;
+        width: 100%;
+    }
+}
+
+/* Keep the right edge alignment on tablet widths too. */
+@media (min-width: 651px) and (max-width: 900px) {
+    .main-content > header.topbar .ag-v15-header-actions {
+        align-items: flex-end !important;
+        width: 100%;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        align-self: flex-end !important;
+    }
+}
+
+/* On narrow phones, full-width status is clearer than edge alignment. */
+@media (max-width: 650px) {
+    .main-content > header.topbar .ag-v15-header-actions {
+        align-items: stretch !important;
+    }
+
+    .main-content > header.topbar #systemStatus {
+        align-self: stretch !important;
+        width: 100%;
+    }
+}
+
+
+
+/* AGENTGUARDAI_V16_AUTH_STATUS_BADGE */
+.ag-v15-account-status[hidden] {
+    display: none !important;
+}
+.ag-v15-account-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 15px;
+    border: 1px solid rgba(75, 213, 165, .34);
+    border-radius: 11px;
+    background: rgba(18, 112, 82, .17);
+    color: #83e7bd;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+.ag-v15-account-status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: #35d69a;
+    box-shadow: 0 0 10px rgba(53, 214, 154, .55);
+}
+@media (max-width: 650px) {
+    .ag-v15-account-status {
+        min-height: 38px;
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+}
+
+
+
+/* AGENTGUARDAI_V16_2_MINIMAL_HEADER_FIXED
+   Remove decorative System Online and Account Active badges.
+   Keep account and wallet actions and their existing behavior. */
+#systemStatus,
+#agV15AccountStatus,
+.ag-v15-account-status {
+    display: none !important;
+}
+
+/* Desktop: compact, balanced action group at the right of the header. */
+@media (min-width: 901px) {
+    .main-content > header.topbar {
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 440px) !important;
+        min-height: 150px !important;
+    }
+
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-end !important;
+        justify-content: center !important;
+        gap: 0 !important;
+        width: 100%;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: grid !important;
+        grid-template-columns: minmax(150px, max-content) minmax(100px, max-content);
+        grid-template-rows: auto auto;
+        align-items: center !important;
+        justify-content: end !important;
+        justify-items: center;
+        column-gap: 18px;
+        row-gap: 4px;
+        width: 100%;
+        margin: 0;
+    }
+
+    .main-content > header.topbar #agV15WalletConnect,
+    .main-content > header.topbar #agV15AccountLink {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: center;
+    }
+
+    .main-content > header.topbar #agV15WalletIndicator {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: center;
+        display: block;
+        width: max-content;
+        max-width: 210px;
+        margin: 0;
+        text-align: center;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+
+    .main-content > header.topbar #agV15HeaderLogout {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: center;
+        justify-self: center;
+    }
+}
+
+/* Tablet: retain a compact grouped action area. */
+@media (min-width: 651px) and (max-width: 900px) {
+    .main-content > header.topbar .ag-v15-header-actions {
+        align-items: flex-end !important;
+        gap: 0 !important;
+    }
+}
+
+/* Mobile: stack/wrap controls naturally without clipping. */
+@media (max-width: 650px) {
+    .main-content > header.topbar .ag-v15-header-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0 !important;
+    }
+
+    .main-content > header.topbar .ag-v15-access-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-wrap: wrap !important;
+        gap: 8px 10px;
+        width: 100%;
+    }
+
+    .main-content > header.topbar #agV15WalletIndicator {
+        flex-basis: 100%;
+        text-align: center;
+    }
+}
+
+
+
+/* AGENTGUARDAI_V16_3_REMOVE_SYSTEM_ONLINE
+   Hide decorative system-health badge while preserving all other header actions. */
+#systemStatus,
+#system-status,
+.system-status,
+.system-online,
+.system-online-status,
+[data-system-status] {
+    display: none !important;
+}
+
+
+
+/* AGENTGUARDAI_V16_4_AI_WORDMARK_ACCENT
+   Premium gradient accent for the AI portion of the header wordmark. */
+.main-content > header.topbar .ag-ai-accent {
+    display: inline-block;
+    color: #54f0c2;
+    background: linear-gradient(105deg, #52f2c5 0%, #43d9e8 48%, #8b9cff 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 22px rgba(67, 217, 200, .16);
+    letter-spacing: -0.045em;
+}
+
+
+
+/* AGENTGUARDAI_V16_5_JOIN_WORDMARK
+   Keep the gradient AI accent visually attached to AgentGuard. */
+.main-content > header.topbar .ag-ai-accent {
+    display: inline !important;
+    margin-left: -0.075em !important;
+    padding-left: 0 !important;
+    vertical-align: baseline;
+    letter-spacing: inherit;
+    white-space: nowrap;
+}
+
+
+
+/* AGENTGUARDAI_V16_6_CONTIGUOUS_WORDMARK_FIXED
+   AI is part of one uninterrupted AgentGuardAI wordmark. */
+.main-content > header.topbar .ag-ai-accent {
+    display: inline !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    letter-spacing: inherit !important;
+    vertical-align: baseline !important;
+    white-space: nowrap !important;
+    background: linear-gradient(105deg, #52f2c5 0%, #43d9e8 48%, #8b9cff 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 18px rgba(67, 217, 200, .14);
+}
+
+
+/* AGENTGUARD V7 VAULT COMMAND CENTER */
+.ag-v7-command { min-width: 0; }
+.ag-v7-body { margin-top: 20px; }
+.ag-v7-verification {
+    margin: 16px 0 20px;
+    padding: 14px;
+    border: 1px solid rgba(123,165,183,.2);
+    border-radius: 11px;
+    background: rgba(255,255,255,.025);
+}
+.ag-v7-verification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.ag-v7-verification-header strong {
+    color: #c4d5dc;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+.ag-v7-verify-button {
+    border: 1px solid rgba(232,195,110,.4);
+    border-radius: 7px;
+    padding: 7px 11px;
+    background: rgba(232,195,110,.08);
+    color: #e8c36e;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+.ag-v7-verify-button:disabled { opacity: .55; cursor: wait; }
+.ag-v7-verification-status,
+.ag-v7-readiness { margin-top: 11px; font-size: 12px; font-weight: 700; }
+.ag-v7-verification-status.is-verified,
+.ag-v7-readiness.is-ready { color: #62d6ad; }
+.ag-v7-verification-status.is-partial { color: #e8c36e; }
+.ag-v7-verification-status.is-failed,
+.ag-v7-readiness.is-not-ready { color: #ff8585; }
+.ag-v7-verification-checks { display: grid; gap: 6px; margin-top: 12px; }
+.ag-v7-check { font-size: 11px; overflow-wrap: anywhere; }
+.ag-v7-check.is-passed { color: #62d6ad; }
+.ag-v7-check.is-failed { color: #ff8585; }
+.ag-v7-verification-reasons {
+    margin-top: 10px;
+    color: #a9bbc4;
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.ag-v7-vault-heading,
+.ag-v7-allowance-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+.ag-v7-vault-heading strong { color: #e5edf0; }
+.ag-v7-network-label {
+    font-size: 10px;
+    color: #e8c36e;
+    letter-spacing: 1px;
+}
+.ag-v7-balance {
+    margin: 22px 0;
+    padding: 17px;
+    border: 1px solid rgba(239,190,83,.2);
+    border-radius: 12px;
+    background: rgba(211,158,50,.06);
+}
+.ag-v7-balance small,
+.ag-v7-metric small {
+    display: block;
+    color: #8fa6b3;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+.ag-v7-balance strong {
+    display: block;
+    margin-top: 7px;
+    color: #f1d58d;
+    font-size: 27px;
+}
+.ag-v7-metrics {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+}
+.ag-v7-metric {
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid rgba(123,165,183,.13);
+    border-radius: 10px;
+    background: rgba(255,255,255,.025);
+}
+.ag-v7-metric strong {
+    display: block;
+    margin-top: 7px;
+    color: #e5edf0;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+.ag-v7-allowance { margin-top: 20px; }
+.ag-v7-allowance-heading {
+    color: #9eb1bb;
+    font-size: 11px;
+}
+.ag-v7-allowance-heading strong { color: #e5edf0; }
+.ag-v7-progress-track {
+    height: 8px;
+    margin-top: 10px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: rgba(255,255,255,.09);
+}
+.ag-v7-progress-bar {
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: #39b99b;
+    transition: width .3s ease;
+}
+.ag-v7-protection {
+    display: grid;
+    gap: 9px;
+    margin-top: 19px;
+    padding: 13px;
+    border: 1px solid rgba(123,165,183,.14);
+    border-radius: 10px;
+    color: #b7c7ce;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.ag-v7-protection .is-protected { color: #62d6ad; }
+.ag-v7-protection .is-blocked { color: #ff8585; }
+.ag-v7-addresses {
+    margin-top: 17px;
+    color: #8fa6b3;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
+.ag-v7-addresses p { margin: 7px 0; }
+.ag-v7-explorer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 16px;
+}
+.ag-v7-explorer-links a {
+    color: #e8c36e;
+    font-size: 11px;
+    text-decoration: none;
+}
+.ag-v7-explorer-links a:hover { text-decoration: underline; }
+.ag-v7-disclaimer {
+    margin-top: 17px;
+    color: #8299a6;
+    font-size: 11px;
+    line-height: 1.6;
+}
+@media(max-width:480px) {
+    .ag-v7-metrics { grid-template-columns: 1fr 1fr; }
+    .ag-v7-balance strong { font-size: 23px; }
+}
+
+
+
+/* AGENTGUARDAI_MOBILE_LAYOUT_REFRESH_20261206
+   Mobile-first layout layer. Existing desktop layout and application logic remain intact. */
+@media (max-width: 900px) {
+    html { scroll-padding-top: 18px; }
+    .dashboard { display: block !important; width: 100%; min-width: 0; }
+    .main-content {
+        box-sizing: border-box;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 78px 22px 36px !important;
+    }
+    .sidebar {
+        box-sizing: border-box;
+        width: min(320px, 86vw) !important;
+        max-width: 320px;
+        padding: 24px 18px 20px !important;
+        padding-bottom: max(20px, env(safe-area-inset-bottom)) !important;
+        overscroll-behavior: contain;
+    }
+    .sidebar .brand { margin-bottom: 28px !important; }
+    .main-navigation { min-width: 0; }
+    .main-navigation a,
+    .main-navigation summary { min-height: 44px; }
+    .mobile-menu-toggle {
+        position: fixed !important;
+        top: max(14px, env(safe-area-inset-top)) !important;
+        left: 14px !important;
+        z-index: 1300 !important;
+        width: 46px !important;
+        height: 46px !important;
+        border-radius: 13px !important;
+        box-shadow: 0 8px 24px rgba(0,0,0,.25);
+        touch-action: manipulation;
+    }
+    .sidebar-backdrop { z-index: 1200 !important; }
+    body.nav-open { overflow: hidden !important; }
+    .topbar {
+        display: grid !important;
+        grid-template-columns: minmax(0,1fr) !important;
+        gap: 14px !important;
+        align-items: start !important;
+        margin: 0 0 22px !important;
+        padding: 0 !important;
+    }
+    .topbar > div:first-child { min-width: 0; padding-left: 0; }
+    .topbar h1 { font-size: clamp(22px, 4vw, 28px) !important; line-height: 1.2; overflow-wrap: anywhere; }
+    .topbar p { max-width: 66ch; font-size: 13px; line-height: 1.55; }
+    .ag-v15-header-actions {
+        display: flex !important;
+        width: 100%;
+        min-width: 0;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start !important;
+        gap: 9px !important;
+    }
+    .ag-v15-access-actions {
+        display: flex !important;
+        width: 100%;
+        min-width: 0;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+    }
+    .ag-soc-heading { gap: 16px; }
+    .ag-soc-metrics { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+    .ag-soc-workspace { grid-template-columns: minmax(0,1fr) !important; }
+    .ag-soc-card, .ag-soc-panel, .activity-card,
+    .panel, .dashboard-card, .section-card { min-width: 0; max-width: 100%; }
+    .ag-soc-card, .ag-soc-panel { overflow-wrap: anywhere; }
+    .ag-soc-status-strip { min-width: 0; }
+    .ag-soc-status-meta { min-width: 0; overflow-wrap: anywhere; }
+    .section-heading, .panel-heading, .panel-toolbar {
+        min-width: 0;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    .form-grid, .result-grid { grid-template-columns: minmax(0,1fr) !important; }
+    input, select, textarea, button { max-width: 100%; }
+    input, select, textarea { box-sizing: border-box; }
+    button, .ag-command-primary, .ag-v15-header-button { min-height: 42px; touch-action: manipulation; }
+    table { min-width: 620px; }
+    .table-responsive, .table-wrapper, .table-container,
+    .history-table-wrap, .transaction-table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    pre, code { overflow-wrap: anywhere; }
+    .near-market-grid { min-width: 0; }
+}
+@media (max-width: 600px) {
+    .main-content { padding: 72px 14px 28px !important; }
+    .topbar { gap: 11px !important; margin-bottom: 18px !important; }
+    .topbar h1 { font-size: 22px !important; }
+    .topbar .topbar-subtitle { display: block; margin-top: 4px; font-size: 12px; }
+    .topbar p { font-size: 12px; }
+    .system-status { padding: 9px 11px !important; font-size: 11px; }
+    .ag-v15-header-actions { gap: 8px !important; }
+    .ag-v15-access-actions { align-items: stretch !important; }
+    .ag-v15-header-button { flex: 1 1 135px; justify-content: center; text-align: center; }
+    .ag-v15-wallet-indicator { flex: 1 0 100%; font-size: 11px; }
+    .ag-soc-heading h2 { font-size: 25px !important; line-height: 1.2; }
+    .ag-soc-heading p { font-size: 12px; line-height: 1.55; }
+    .ag-command-primary { width: 100%; justify-content: center; box-sizing: border-box; }
+    .ag-soc-metrics { grid-template-columns: minmax(0,1fr) !important; gap: 10px !important; }
+    .ag-soc-card { padding: 14px !important; }
+    .ag-soc-status-strip { padding: 14px !important; }
+    .ag-soc-section-heading { flex-wrap: wrap; gap: 8px; }
+    .activity-card { padding: 15px !important; }
+    .section-heading h2, .panel-heading h2 { font-size: 19px; }
+    .panel, .ag-soc-panel { padding: 14px !important; }
+    .panel-toolbar > *, .section-heading > * { max-width: 100%; }
+    .form-grid { gap: 12px !important; }
+    input, select, textarea { width: 100%; min-height: 42px; font-size: 16px; }
+    .security-options { gap: 10px; }
+    .ag-v7-metrics { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+    .ag-v7-balance strong { font-size: 22px !important; }
+    .ag-v7-addresses, .ag-v7-protection { overflow-wrap: anywhere; }
+    .carousel-controls { justify-content: center; }
+}
+@media (max-width: 380px) {
+    .main-content { padding-right: 11px !important; padding-left: 11px !important; }
+    .mobile-menu-toggle { left: 10px !important; }
+    .ag-soc-card { padding: 12px !important; }
+    .ag-v7-metrics { grid-template-columns: minmax(0,1fr) !important; }
+}
+/* END AGENTGUARDAI_MOBILE_LAYOUT_REFRESH_20261206 */
+
+
+/* AGENTGUARDAI MOBILE NAVIGATION + LAYOUT HOTFIX 20261206 */
+@media (max-width: 900px) {
+  .dashboard > .sidebar {
+    position: fixed !important; inset: 0 auto 0 0 !important;
+    width: min(320px, 88vw) !important; max-width: 320px !important;
+    height: 100vh !important; height: 100dvh !important;
+    overflow-x: hidden !important; overflow-y: auto !important;
+    z-index: 1401 !important; transform: translateX(-105%) !important;
+    transition: transform .25s ease !important;
+    display: flex !important; flex-direction: column !important;
+    visibility: visible !important;
+  }
+  body.nav-open .dashboard > .sidebar { transform: translateX(0) !important; }
+  .dashboard > .sidebar-backdrop {
+    display: block !important; position: fixed !important; inset: 0 !important;
+    z-index: 1400 !important; background: rgba(0,0,0,.68) !important;
+    opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
+  }
+  body.nav-open .dashboard > .sidebar-backdrop {
+    opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+  }
+  .mobile-menu-toggle { z-index: 1450 !important; display: grid !important; place-content: center !important; gap: 4px !important; }
+  .mobile-menu-toggle span { margin: 0 !important; width: 22px !important; }
+  body.nav-open { overflow: hidden !important; }
+  .dashboard > .main-content { min-width: 0 !important; width: 100% !important; }
+  .main-navigation { display: block !important; overflow: visible !important; }
+  .main-navigation details[open] > a { display: flex !important; }
+  .main-navigation a, .main-navigation summary { min-height: 46px !important; padding-top: 11px !important; padding-bottom: 11px !important; }
+}
+@media (max-width: 600px) {
+  .main-content { padding: 76px 14px 28px !important; }
+  .ag-soc-metrics, .ag-v7-metrics { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .ag-soc-workspace, .form-grid, .result-grid { grid-template-columns: minmax(0,1fr) !important; }
+  .section-heading, .panel-heading { align-items: flex-start !important; }
+  .topbar h1 { max-width: 100%; overflow-wrap: anywhere; }
+  .activity-track, .near-market-grid { min-width: 0 !important; }
+  .activity-card, .panel, .ag-soc-card, .ag-soc-panel { width: 100%; box-sizing: border-box; }
+}
+@media (max-width: 360px) { .ag-soc-metrics, .ag-v7-metrics { grid-template-columns: minmax(0,1fr) !important; } }
+/* END MOBILE NAVIGATION + LAYOUT HOTFIX */
+
+/* AGENTGUARDAI MOBILE ACCOUNT & WALLET SIDEBAR FIX */
+@media (max-width: 900px) {
+    .sidebar {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        overflow: hidden !important;
+        box-sizing: border-box;
+        padding: 16px 14px 12px !important;
+    }
+
+    .sidebar .main-navigation {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+        padding: 4px 0 12px !important;
+    }
+
+    .sidebar-account-access {
+        position: relative !important;
+        flex: 0 0 auto !important;
+        margin: 8px 4px 10px !important;
+        padding: 12px !important;
+        width: auto !important;
+        box-sizing: border-box !important;
+    }
+
+    .sidebar-account-access .ag-v15-access-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+        width: 100% !important;
+    }
+
+    .sidebar-account-access .ag-v15-header-button {
+        display: flex !important;
+        position: relative !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 40px !important;
+        height: 40px !important;
+        max-height: 44px !important;
+        margin: 0 !important;
+        padding: 8px 12px !important;
+        box-sizing: border-box !important;
+        font-size: 12px !important;
+        line-height: 1.2 !important;
+        white-space: normal !important;
+    }
+
+    .sidebar-account-access .ag-v15-wallet-indicator {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        min-height: 28px !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 6px 8px !important;
+        box-sizing: border-box !important;
+        font-size: 10px !important;
+        text-align: center !important;
+        overflow-wrap: anywhere;
+    }
+
+    .sidebar .sidebar-footer {
+        flex: 0 0 auto !important;
+        margin-top: 0 !important;
+        padding-top: 10px !important;
+    }
+}
+
+/* AGENTGUARDAI V16.7 — MOBILE HEADER CLEARANCE */
+@media (max-width: 900px) {
+    .main-content > header.topbar > div:first-child {
+        box-sizing: border-box !important;
+        padding-left: 62px !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        text-align: left !important;
+    }
+
+    .main-content > header.topbar h1 {
+        justify-content: flex-start !important;
+        text-align: left !important;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 600px) {
+    .main-content > header.topbar > div:first-child {
+        padding-left: 58px !important;
+    }
+
+    .main-content > header.topbar > div:first-child::before {
+        text-align: left !important;
+    }
+}
+
+/* AGENTGUARDAI — COLLAPSIBLE ACCOUNT & WALLET PANEL */
+.sidebar-account-access {
+    overflow: hidden;
+}
+
+.sidebar-account-access > summary {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px;
+    margin: 0 !important;
+    padding: 2px 0 10px !important;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.sidebar-account-access > summary::-webkit-details-marker {
+    display: none;
+}
+
+.sidebar-account-access > summary::marker {
+    content: "";
+}
+
+.account-wallet-chevron {
+    display: inline-block;
+    font-size: 18px;
+    transition: transform .2s ease;
+}
+
+.sidebar-account-access[open] .account-wallet-chevron {
+    transform: rotate(180deg);
+}
+
+.sidebar-account-access:not([open]) {
+    padding-bottom: 10px !important;
+}
+
+.sidebar-account-access .ag-v15-access-actions {
+    padding-top: 4px;
+}
+
+
+/* AGENTGUARDAI — FINAL MOBILE DRAWER AND FULL-WIDTH FIX */
+@media (max-width: 900px) {
+    html, body {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+    }
+
+    .dashboard {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .dashboard > .main-content {
+        display: block !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+    }
+
+    .dashboard > .sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        bottom: 0 !important;
+        width: min(310px, 86vw) !important;
+        max-width: 86vw !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        flex: none !important;
+        margin: 0 !important;
+        transform: translateX(-105%) !important;
+        visibility: hidden !important;
+        transition: transform .28s ease, visibility .28s ease !important;
+        z-index: 1500 !important;
+    }
+
+    body.nav-open .dashboard > .sidebar {
+        transform: translateX(0) !important;
+        visibility: visible !important;
+    }
+
+    .dashboard > .sidebar-backdrop {
+        display: block !important;
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 1400 !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+
+    body.nav-open .dashboard > .sidebar-backdrop {
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+    }
+
+    .mobile-menu-toggle {
+        display: grid !important;
+        position: fixed !important;
+        z-index: 1600 !important;
+    }
+
+    body.ag-sidebar-collapsed .dashboard > .main-content {
+        width: 100% !important;
+        margin: 0 !important;
+    }
+
+    body.ag-sidebar-collapsed .dashboard > .sidebar {
+        width: min(310px, 86vw) !important;
+        max-width: 86vw !important;
+    }
+}
+/* END FINAL MOBILE DRAWER FIX */
+
+
+/* AGENTGUARDAI — MOBILE HEADER TEXT FIX */
+@media (max-width: 600px) {
+    .dashboard > .main-content .topbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 10px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    .dashboard > .main-content .topbar > div:first-child {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    .dashboard > .main-content .topbar h1 {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
+        font-size: clamp(21px, 6vw, 27px) !important;
+        line-height: 1.2 !important;
+    }
+
+    .dashboard > .main-content .topbar .topbar-subtitle {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 5px 0 0 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        font-size: 12px !important;
+        line-height: 1.45 !important;
+    }
+
+    .dashboard > .main-content .topbar p {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        font-size: 12px !important;
+        line-height: 1.55 !important;
+        margin-top: 8px !important;
+    }
+
+    .dashboard > .main-content .topbar .system-status {
+        align-self: flex-start !important;
+        max-width: 100% !important;
+        white-space: normal !important;
+    }
+}
+/* END MOBILE HEADER TEXT FIX */
+
+
+/* AGENTGUARDAI — MOBILE HEADER SPACING CORRECTION */
+@media (max-width: 600px) {
+    .dashboard > .main-content > header.topbar > div:first-child {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        text-align: center !important;
+    }
+
+    .dashboard > .main-content > header.topbar h1 {
+        justify-content: center !important;
+        text-align: center !important;
+    }
+
+    .dashboard > .main-content > header.topbar > div:first-child::before {
+        text-align: center !important;
+    }
+
+    .dashboard > .main-content > header.topbar p {
+        width: 100% !important;
+        max-width: 100% !important;
+        text-align: center !important;
+        white-space: normal !important;
+        overflow-wrap: break-word !important;
+    }
+}
+/* END MOBILE HEADER SPACING CORRECTION */
+
+
+/* AGENTGUARDAI — MOBILE HEADER POSITION AND WIDTH FIX */
+@media (max-width: 600px) {
+    .dashboard > .main-content {
+        transform: none !important;
+        filter: none !important;
+        perspective: none !important;
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .dashboard > .main-content > header.topbar {
+        position: fixed !important;
+        inset: 0 0 auto 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        transform: none !important;
+        box-sizing: border-box !important;
+        overflow: visible !important;
+    }
+
+    .dashboard > .main-content > header.topbar > div:first-child {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    .dashboard > .main-content > header.topbar p {
+        white-space: normal !important;
+        overflow-wrap: break-word !important;
+        max-width: 100% !important;
+    }
+}
+/* END MOBILE HEADER POSITION AND WIDTH FIX */
+
+
+/* AGENTGUARDAI — CENTERED AND WRAPPED MOBILE HEADER */
+@media (max-width: 600px) {
+
+    .dashboard > .main-content > header.topbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .dashboard > .main-content > header.topbar > div:first-child {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-sizing: border-box !important;
+        text-align: center !important;
+    }
+
+    .dashboard > .main-content > header.topbar h1 {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        text-align: center !important;
+        white-space: normal !important;
+        overflow-wrap: normal !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+
+    .dashboard > .main-content > header.topbar .topbar-subtitle {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        text-align: center !important;
+        white-space: normal !important;
+    }
+
+    .dashboard > .main-content > header.topbar > div:first-child > p {
+        display: block !important;
+        flex: 0 1 auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 8px auto 0 !important;
+        padding: 0 4px !important;
+        box-sizing: border-box !important;
+        text-align: center !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
+        line-height: 1.55 !important;
+    }
+}
+/* END CENTERED AND WRAPPED MOBILE HEADER */
+
+
+/* AGENTGUARDAI — TRUE VIEWPORT-CENTERED MOBILE HEADER */
+@media (max-width: 600px) {
+    .main-content > header.topbar {
+        left: calc((100% - 100vw) / 2) !important;
+        right: auto !important;
+        width: 100vw !important;
+        max-width: 100vw !important;
+        margin: 0 !important;
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+        box-sizing: border-box !important;
+        text-align: center !important;
+    }
+
+    .main-content > header.topbar > div:first-child {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        max-width: none !important;
+        padding: 0 !important;
+        text-align: center !important;
+    }
+
+    .main-content > header.topbar h1,
+    .main-content > header.topbar .topbar-subtitle,
+    .main-content > header.topbar p {
+        width: 100% !important;
+        max-width: 100% !important;
+        text-align: center !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        white-space: normal !important;
+        box-sizing: border-box !important;
+    }
+}
+/* END TRUE VIEWPORT-CENTERED MOBILE HEADER */
+
+
+/* =====================================================
+   AGENTGUARDAI — MOBILE HEADER REBUILD
+   Normal document flow. Full-width. Centered branding.
+   Desktop styling is intentionally untouched.
+   ===================================================== */
+
+@media screen and (max-width: 600px) {
+
+    html,
+    body {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+    }
+
+    .dashboard > .main-content {
+        position: relative !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 12px 12px 28px !important;
+        box-sizing: border-box !important;
+        transform: none !important;
+    }
+
+    .dashboard > .main-content > header.topbar {
+        position: relative !important;
+        inset: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 12px !important;
+
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+
+        margin: 0 0 22px !important;
+        padding: 18px 14px 20px !important;
+
+        box-sizing: border-box !important;
+        border: 1px solid rgba(75, 220, 190, .20) !important;
+        border-radius: 16px !important;
+
+        background:
+            radial-gradient(
+                ellipse at 50% 0%,
+                rgba(28, 104, 112, .24),
+                transparent 75%
+            ),
+            #081421 !important;
+
+        text-align: center !important;
+        overflow: visible !important;
+        transform: none !important;
+    }
+
+    .dashboard > .main-content > header.topbar > div:first-child {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+
+        text-align: center !important;
+    }
+
+    .dashboard > .main-content > header.topbar h1 {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+
+        margin: 0 !important;
+        padding: 0 !important;
+
+        font-size: clamp(22px, 7vw, 27px) !important;
+        line-height: 1.25 !important;
+        letter-spacing: -.7px !important;
+
+        text-align: center !important;
+        white-space: normal !important;
+        overflow-wrap: normal !important;
+    }
+
+    .dashboard > .main-content > header.topbar .topbar-subtitle {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+
+        margin: 5px 0 0 !important;
+        padding: 0 !important;
+
+        font-size: 12px !important;
+        line-height: 1.5 !important;
+        font-weight: 400 !important;
+
+        text-align: center !important;
+        white-space: normal !important;
+    }
+
+    .dashboard > .main-content > header.topbar > div:first-child > p {
+        display: block !important;
+
+        width: 100% !important;
+        max-width: 290px !important;
+        min-width: 0 !important;
+
+        margin: 12px auto 0 !important;
+        padding: 0 !important;
+
+        font-size: 12px !important;
+        line-height: 1.65 !important;
+
+        text-align: center !important;
+        white-space: normal !important;
+        overflow-wrap: break-word !important;
+        word-break: normal !important;
+
+        box-sizing: border-box !important;
+    }
+
+    .dashboard > .main-content > header.topbar .ag-v15-header-actions {
+        width: 100% !important;
+        max-width: 100% !important;
+        justify-content: center !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+    }
+
+    .dashboard > .main-content > header.topbar .system-status {
+        max-width: 100% !important;
+        white-space: normal !important;
+    }
+
+    .dashboard > .main-content > section:first-of-type {
+        margin-top: 0 !important;
+    }
+
+    .mobile-menu-toggle {
+        position: fixed !important;
+        top: 12px !important;
+        left: 12px !important;
+        z-index: 1600 !important;
+    }
+}
+
+/* END MOBILE HEADER REBUILD */
+
+
+/* AGENTGUARDAI — FIXED MOBILE HEADER RESTORATION */
+@media screen and (max-width: 600px) {
+
+    .dashboard > .main-content {
+        position: relative !important;
+        transform: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 166px 12px 28px !important;
+        box-sizing: border-box !important;
+    }
+
+    .dashboard > .main-content > header.topbar {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: auto !important;
+
+        width: 100vw !important;
+        max-width: 100vw !important;
+        min-width: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+
+        margin: 0 !important;
+        padding: 16px 14px 18px !important;
+
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+
+        box-sizing: border-box !important;
+        z-index: 1300 !important;
+        overflow: visible !important;
+
+        background:
+            radial-gradient(
+                ellipse at 50% 0%,
+                rgba(28, 104, 112, .24),
+                transparent 75%
+            ),
+            #081421 !important;
+
+        border: 1px solid rgba(75, 220, 190, .20) !important;
+        border-radius: 0 0 16px 16px !important;
+
+        text-align: center !important;
+        transform: none !important;
+    }
+
+    .dashboard > .main-content > header.topbar > div:first-child {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+        text-align: center !important;
+    }
+
+    .dashboard > .main-content > header.topbar h1 {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        text-align: center !important;
+        justify-content: center !important;
+        white-space: normal !important;
+        font-size: clamp(22px, 7vw, 27px) !important;
+        line-height: 1.2 !important;
+    }
+
+    .dashboard > .main-content > header.topbar .topbar-subtitle {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 5px 0 0 !important;
+        text-align: center !important;
+        white-space: normal !important;
+        font-size: 12px !important;
+        line-height: 1.5 !important;
+    }
+
+    .dashboard > .main-content > header.topbar > div:first-child > p {
+        display: block !important;
+        width: 100% !important;
+        max-width: 290px !important;
+        min-width: 0 !important;
+        margin: 10px auto 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+
+        text-align: center !important;
+        white-space: normal !important;
+        overflow-wrap: break-word !important;
+        line-height: 1.55 !important;
+        font-size: 12px !important;
+    }
+
+    .mobile-menu-toggle {
+        position: fixed !important;
+        top: 12px !important;
+        left: 12px !important;
+        z-index: 1600 !important;
+    }
+}
+
+/* END FIXED MOBILE HEADER RESTORATION */
+
+
+/* ==========================================================
+   AGENTGUARDAI_COMMAND_CENTRE_PREMIUM_V1
+   Visual refinement only — existing HTML and JS preserved.
+   ========================================================== */
+
+.ag-soc {
+    position: relative;
+    isolation: isolate;
+    border-color: rgba(91, 211, 190, .24);
+    border-radius: 20px;
+    background:
+        radial-gradient(ellipse at 92% 0%, rgba(48, 151, 151, .13), transparent 38%),
+        radial-gradient(ellipse at 0% 100%, rgba(35, 83, 123, .12), transparent 42%),
+        linear-gradient(145deg, #101d2d 0%, #0b1523 58%, #091321 100%);
+    box-shadow:
+        0 20px 55px rgba(0, 0, 0, .20),
+        inset 0 1px 0 rgba(255, 255, 255, .035);
+}
+
+.ag-soc-heading h2 {
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -.052em;
+}
+
+.ag-soc-heading p {
+    max-width: 620px;
+    font-size: 13px;
+    line-height: 1.75;
+}
+
+.ag-soc .ag-command-eyebrow {
+    color: #70d9c1;
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: .17em;
+}
+
+.ag-soc-status-strip {
+    border-color: rgba(112, 180, 193, .18);
+    border-radius: 14px;
+    background: linear-gradient(
+        110deg,
+        rgba(9, 25, 39, .94),
+        rgba(12, 29, 43, .78)
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+
+.ag-soc-status-main strong,
+.ag-soc-status-meta strong {
+    letter-spacing: .035em;
+}
+
+.ag-soc-indicator {
+    outline: 4px solid rgba(212, 168, 77, .08);
+}
+
+.ag-soc-indicator.is-online {
+    outline-color: rgba(89, 223, 174, .09);
+}
+
+.ag-soc-indicator.is-offline {
+    outline-color: rgba(237, 101, 115, .09);
+}
+
+.ag-soc-section-heading {
+    margin-top: 34px;
+    margin-bottom: 17px;
+}
+
+.ag-soc-section-heading h3,
+.ag-soc-panel-heading h3 {
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: -.025em;
+}
+
+.ag-soc-updated {
+    padding: 7px 11px;
+    border: 1px solid rgba(120, 157, 179, .15);
+    border-radius: 999px;
+    background: rgba(5, 15, 27, .55);
+}
+
+.ag-soc-card,
+.ag-soc-panel {
+    border-color: rgba(119, 164, 185, .17);
+    border-radius: 15px;
+    background: linear-gradient(
+        145deg,
+        rgba(16, 32, 48, .94),
+        rgba(8, 19, 32, .96)
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+
+.ag-soc-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 145px;
+    padding: 19px;
+}
+
+.ag-soc-card::before {
+    position: absolute;
+    top: 0;
+    right: 18px;
+    left: 18px;
+    height: 1px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(102, 218, 194, .36),
+        transparent
+    );
+    content: "";
+}
+
+.ag-soc-card-top {
+    color: #9aafbd;
+    font-size: 10px;
+    letter-spacing: .13em;
+}
+
+.ag-soc-card-icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid rgba(104, 224, 194, .17);
+    border-radius: 10px;
+    background: rgba(74, 187, 164, .07);
+    color: #79e1c8;
+}
+
+.ag-soc-card > strong {
+    margin-top: 23px;
+    font-size: clamp(19px, 2vw, 27px);
+    font-weight: 800;
+    letter-spacing: -.045em;
+}
+
+.ag-soc-card p {
+    color: #91a5b5;
+    line-height: 1.65;
+}
+
+.ag-soc-workspace {
+    gap: 16px;
+}
+
+.ag-soc-panel {
+    padding: 21px;
+}
+
+.ag-soc-panel-heading {
+    padding-bottom: 13px;
+    border-bottom: 1px solid rgba(120, 157, 179, .12);
+}
+
+.ag-soc-panel-heading > a {
+    padding: 7px 10px;
+    border: 1px solid rgba(104, 224, 194, .16);
+    border-radius: 8px;
+    background: rgba(74, 187, 164, .06);
+}
+
+.ag-soc-event {
+    padding: 15px 2px;
+    border-color: rgba(120, 157, 179, .11);
+}
+
+.ag-soc-event strong {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.ag-soc-risk {
+    padding: 6px 9px;
+    border: 1px solid rgba(89, 223, 174, .16);
+    border-radius: 7px;
+    background: rgba(89, 223, 174, .055);
+}
+
+.ag-soc-risk.is-medium {
+    border-color: rgba(233, 193, 122, .2);
+    background: rgba(233, 193, 122, .06);
+}
+
+.ag-soc-risk.is-high {
+    border-color: rgba(255, 135, 144, .2);
+    background: rgba(255, 135, 144, .06);
+}
+
+.ag-soc-empty {
+    padding: 28px 12px;
+    border: 1px dashed rgba(120, 157, 179, .18);
+    border-radius: 10px;
+    background: rgba(5, 15, 27, .28);
+    text-align: center;
+}
+
+.ag-soc-action {
+    min-height: 62px;
+    padding: 14px 8px;
+    border-radius: 10px;
+    transition:
+        background .2s ease,
+        border-color .2s ease,
+        transform .2s ease;
+}
+
+.ag-soc-action-icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+    border-radius: 11px;
+    background: rgba(74, 187, 164, .07);
+}
+
+.ag-soc-action strong {
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.ag-soc-action small {
+    line-height: 1.6;
+}
+
+.ag-soc-action:focus-visible,
+.ag-soc-panel-heading > a:focus-visible {
+    outline: 2px solid #70dfc3;
+    outline-offset: 4px;
+}
+
+.ag-soc-footer {
+    padding-top: 17px;
+    color: #8298a9;
+}
+
+/* Desktop-only hover polish */
+@media (hover: hover) and (pointer: fine) {
+    .ag-soc-card {
+        transition:
+            transform .2s ease,
+            border-color .2s ease,
+            box-shadow .2s ease;
+    }
+
+    .ag-soc-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(104, 224, 194, .32);
+        box-shadow:
+            0 12px 28px rgba(0, 0, 0, .18),
+            inset 0 1px 0 rgba(255, 255, 255, .04);
+    }
+
+    .ag-soc-action:hover {
+        transform: translateX(3px);
+        border-color: rgba(104, 224, 194, .13);
+        background: rgba(74, 187, 164, .055);
+    }
+}
+
+/* Preserve the existing mobile layout and sizing rules */
+@media (max-width: 650px) {
+    .ag-soc {
+        border-radius: 15px;
+    }
+
+    .ag-soc-panel {
+        padding: 16px;
+    }
+
+    .ag-soc-card {
+        min-height: 125px;
+    }
+
+    .ag-soc-footer {
+        line-height: 1.8;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ag-soc-card,
+    .ag-soc-action {
+        transition: none !important;
+    }
+}
+
+/* END AGENTGUARDAI_COMMAND_CENTRE_PREMIUM_V1 */
+
+/* AGENTGUARDAI DESKTOP SIDEBAR ACCOUNT PANEL FIX */
+@media (min-width: 901px) {
+    .dashboard > .sidebar {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .dashboard > .sidebar > .main-navigation {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+    }
+
+    .dashboard > .sidebar > .sidebar-account-access {
+        position: relative !important;
+        flex: 0 0 auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        margin: 12px 4px 10px !important;
+        box-sizing: border-box !important;
+    }
+
+    .dashboard > .sidebar > .sidebar-account-access[open] {
+        flex-shrink: 0 !important;
+    }
+
+    .dashboard > .sidebar > .sidebar-footer {
+        flex: 0 0 auto !important;
+        margin-top: 0 !important;
+    }
+}
+/* END AGENTGUARDAI DESKTOP SIDEBAR ACCOUNT PANEL FIX */

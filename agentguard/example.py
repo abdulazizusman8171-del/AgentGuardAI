@@ -1,6 +1,15 @@
+import os
 from agentguard import AgentGuardClient, AgentGuardError
 
-client = AgentGuardClient()
+
+api_key = os.getenv("AGENTGUARD_API_KEY")
+
+if not api_key:
+    raise SystemExit(
+        "Missing AGENTGUARD_API_KEY environment variable."
+    )
+
+client = AgentGuardClient(api_key=api_key)
 
 transaction = {
     "transaction_id": "sdk-demo-001",
@@ -24,10 +33,8 @@ try:
 
     if client.is_permitted(result):
         print("Result: Eligible for simulated execution.")
-
     elif client.requires_approval(result):
         print("Result: Waiting for human approval.")
-
     elif client.is_rejected(result):
         print("Result: Transaction rejected.")
 
