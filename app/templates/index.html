@@ -88,6 +88,14 @@
 
     <details class="nav-group">
         <summary class="nav-group-label">ACCESS &amp; IDENTITY</summary>
+        <a href="#chain-shield">
+            <span class="nav-icon">⛨</span>
+            AccessShield Multi-chain
+        </a>
+        <a href="#sentinel">
+            <span class="nav-icon">◉</span>
+            Sentinel Monitoring
+        </a>
         <a href="#access-keys">
             <span class="nav-icon">⌑</span>
             AccessShield Scanner
@@ -392,8 +400,8 @@
                     <label>
                         <input type="checkbox" id="recipient_known">
                         <span>
-                            <strong>Known recipient</strong>
-                            <small>Recipient is recognised by the submitter.</small>
+                            <strong>Trust this recipient</strong>
+                            <small>Saves it to your trusted list (sign in first). Only saved recipients count as known.</small>
                         </span>
                     </label>
 
@@ -412,6 +420,12 @@
                             <small>Proposed transaction includes unlimited approval.</small>
                         </span>
                     </label>
+
+                    <details class="ag-trusted-recipients" id="trusted-recipients-panel">
+                        <summary>Your trusted recipients</summary>
+                        <p class="ag-trusted-note" id="trusted-recipients-status">Sign in to manage trusted recipients.</p>
+                        <ul id="trusted-recipients-list"></ul>
+                    </details>
                 </div>
 
                 <div class="ag-tx-submit-area">
@@ -1385,6 +1399,69 @@
     </div>
 
 <!-- Transaction History -->
+<section class="panel near-network-panel" id="chain-shield" aria-label="AccessShield multi-chain permission scanner">
+    <div class="near-network-heading">
+        <div>
+            <span class="near-network-eyebrow">ACCESSHIELD / MULTI-CHAIN</span>
+            <h3>Who can move your funds right now?</h3>
+            <p>Scan a wallet on NEAR, Ethereum, BNB Smart Chain or Solana for standing permissions: token allowances, NFT operator approvals, token delegates and access keys. Read-only: AgentGuard never signs anything.</p>
+        </div>
+    </div>
+    <form id="chainShieldForm" class="access-key-form">
+        <label for="chainShieldAccount">Wallet address or account</label>
+        <div class="access-key-controls">
+            <input type="text" id="chainShieldAccount" maxlength="128" autocomplete="off" placeholder="0x… / example.near / Solana address" required>
+            <select id="chainShieldNetwork" aria-label="Network">
+                <option value="ethereum">Ethereum</option>
+                <option value="bnb">BNB Smart Chain</option>
+                <option value="solana">Solana</option>
+                <option value="near">NEAR</option>
+            </select>
+            <button type="submit" id="chainShieldScan">Scan wallet</button>
+        </div>
+    </form>
+    <p id="chainShieldStatus" class="access-key-message" role="status">Sign in, then enter a wallet to scan.</p>
+    <div id="chainShieldSummary" class="ag-chain-summary" hidden></div>
+    <div id="chainShieldChanges" class="ag-chain-changes" hidden></div>
+    <div class="ag-chain-table-wrap"><table class="ag-chain-table" id="chainShieldTable" hidden>
+        <thead><tr><th>Risk</th><th>Permission</th><th>Granted to</th><th>Asset</th><th>How to revoke</th></tr></thead>
+        <tbody id="chainShieldRows"></tbody>
+    </table></div>
+    <h4 class="ag-chain-subhead">Recent scans</h4>
+    <ul id="chainShieldHistory" class="ag-chain-list"><li>No scans yet.</li></ul>
+</section>
+
+<section class="panel near-network-panel" id="sentinel" aria-label="Sentinel wallet monitoring">
+    <div class="near-network-heading">
+        <div>
+            <span class="near-network-eyebrow">SENTINEL / CONTINUOUS MONITORING</span>
+            <h3>Get alerted before it's too late</h3>
+            <p>Sentinel re-checks watched wallets on a schedule and alerts you to new unlimited or critical permissions and sudden balance drops, by email or signed webhook.</p>
+        </div>
+        <div class="near-network-status"><span id="sentinelWorkerStatus">Worker status unknown</span></div>
+    </div>
+    <form id="sentinelForm" class="ag-sentinel-form">
+        <label>Network
+            <select id="sentinelNetwork">
+                <option value="ethereum">Ethereum</option>
+                <option value="bnb">BNB Smart Chain</option>
+                <option value="solana">Solana</option>
+                <option value="near">NEAR</option>
+            </select>
+        </label>
+        <label>Wallet <input type="text" id="sentinelAccount" maxlength="128" autocomplete="off" required></label>
+        <label>Label <input type="text" id="sentinelLabel" maxlength="80" placeholder="Treasury"></label>
+        <label>Webhook (optional, https) <input type="url" id="sentinelWebhook" maxlength="500" placeholder="https://hooks.example.com/agentguard"></label>
+        <label class="ag-inline-check"><input type="checkbox" id="sentinelEmail" checked> Email alerts</label>
+        <button type="submit">Watch wallet</button>
+    </form>
+    <p id="sentinelMessage" class="access-key-message" role="status">Sign in to manage your watchlist.</p>
+    <h4 class="ag-chain-subhead">Watchlist</h4>
+    <ul id="sentinelWatches" class="ag-chain-list"><li>No wallets watched yet.</li></ul>
+    <h4 class="ag-chain-subhead">Alerts <label class="ag-inline-check"><input type="checkbox" id="sentinelUnackOnly"> Unacknowledged only</label></h4>
+    <ul id="sentinelAlerts" class="ag-chain-list"><li>No alerts.</li></ul>
+</section>
+
 <section class="panel" id="history">
     <div class="panel-heading panel-toolbar">
         <div>

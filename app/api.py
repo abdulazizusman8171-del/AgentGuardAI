@@ -15,11 +15,11 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-from app.main import evaluate_transaction
+from app.main import evaluate_transaction, validate_recipient_address
 from app.security_intelligence import generate_security_insights
 from app.storage import SQLiteTransactionTracker
 from app.workflow import TransactionWorkflow
-from app.agent_gateway import AgentSecurityGateway
+from app.agent_gateway import AGENT_POLICY_TEMPLATES, AgentSecurityGateway, apply_agent_policy
 from app.approval import ApprovalManager
 from app.authorization import WalletAuthorization, AuthorizationError
 from app.near_client import NearRPCClient, NearRPCError
@@ -138,6 +138,10 @@ app = FastAPI(
 app.include_router(bnb_v7_router)
 
 app.add_middleware(GatewayRequestSizeLimitMiddleware)
+
+from app.ops.request_logging import RequestContextMiddleware  # noqa: E402
+
+app.add_middleware(RequestContextMiddleware)
 
 tracker = SQLiteTransactionTracker()
 
@@ -312,6 +316,35 @@ def health_check():
         "service": "AgentGuard AI",
         "version": "0.3.0"
     }
+
+
+_background_jobs = None
+
+
+@app.on_event("startup")
+def start_background_jobs():
+    global _background_jobs
+    from app.ops.scheduler import BackgroundJobs, jobs_from_environment
+    jobs = jobs_from_environment(lambda: tracker, lambda: chain_adapter_factory)
+    if jobs:
+        _background_jobs = BackgroundJobs(jobs).start()
+        logger.info("Started background jobs: %s", ", ".join(name for name, _, _ in jobs))
+
+
+@app.on_event("shutdown")
+def stop_background_jobs():
+    if _background_jobs is not None:
+        _background_jobs.stop()
+
+
+@app.get("/health/ready")
+def readiness_check():
+    """Readiness for load balancers: the database answers a query."""
+    try:
+        tracker.get_sentinel_heartbeat()
+    except Exception:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    return {"status": "ready"}
 @app.get("/near/accounts/{account_id}")
 def get_near_account(
     account_id: str,
@@ -576,7 +609,7 @@ def evaluate(payload: dict[str, Any]):
 
     try:
         return evaluate_transaction(
-            payload,
+            with_server_trust(payload, None),
             transaction_tracker=tracker,
             blocked_recipients=BLOCKED_RECIPIENTS
         )
@@ -654,7 +687,19 @@ def inspect_agent_transaction(
             blocked_recipients=BLOCKED_RECIPIENTS
         )
 
-        result = gateway.inspect_transaction(payload)
+        trusted_payload = with_server_trust(payload, key_record["user_id"])
+        result = gateway.inspect_transaction(trusted_payload)
+
+        policy = tracker.get_agent_policy(key_record["id"])
+        today = int(time.time()) // 86400
+        result = apply_agent_policy(
+            result,
+            trusted_payload,
+            policy,
+            lambda amount: tracker.reserve_agent_permitted_volume(
+                key_record["id"], today, amount, (policy or {}).get("daily_limit")
+            )
+        )
         security_report = result.get("security_report") or {}
 
         risk_score = security_report.get("risk_score")
@@ -673,6 +718,13 @@ def inspect_agent_transaction(
             http_status=200,
             created_at=int(time.time())
         )
+
+        try:
+            tracker.record_agent_activity(
+                key_record["id"], key_record["user_id"], trusted_payload, result, int(time.time())
+            )
+        except Exception:  # the activity log must never break an inspection
+            logger.exception("Unable to record agent activity")
 
         return result
 
@@ -697,6 +749,7 @@ def security_intelligence(payload: dict[str, Any], request: Request):
     # attribute the assessment to that account; anonymous records stay ownerless.
     owner_user_id = get_optional_authenticated_user(request)
     owner_user_id = owner_user_id["id"] if owner_user_id else None
+    payload = with_server_trust(payload, owner_user_id)
 
     try:
         security_report = evaluate_transaction(
@@ -821,6 +874,8 @@ def list_approvals(request: Request, status: str | None = None, limit: int = Que
 
 @app.post("/approvals")
 def create_approval(payload: dict[str, Any], request: Request):
+    trust_user = get_optional_authenticated_user(request)
+    payload = with_server_trust(payload, trust_user["id"] if trust_user else None)
     security_report = evaluate_transaction(payload, transaction_tracker=tracker, blocked_recipients=BLOCKED_RECIPIENTS)
     if security_report["decision"] != "REQUIRE_CONFIRMATION":
         optional_user = get_optional_authenticated_user(request)
@@ -844,6 +899,7 @@ def approve_transaction(approval_id: str, payload: dict[str, Any], request: Requ
     user = get_authenticated_user(request)
     require_csrf(request)
     require_personal_approval_key(request, user)
+    payload = with_server_trust(payload, user["id"])
     try:
         return approval_manager.approve_transaction(approval_id, payload, owner_user_id=user["id"])
     except ValueError as error:
@@ -915,6 +971,8 @@ def process_transaction(payload: dict[str, Any], request: Request):
                 verified_chain_id = verified_wallet_authorization["chain_id"]
             except AuthorizationError as error:
                 raise HTTPException(status_code=401, detail=str(error))
+
+        transaction = with_server_trust(transaction, user["id"] if user else None)
 
         security_report = evaluate_transaction(
             transaction,
@@ -1492,6 +1550,200 @@ def remove_organization_member_endpoint(
     }
 
 
+def with_server_trust(transaction, user_id):
+    """Replace any caller-asserted recipient trust with the server-side list (finding F-1).
+
+    ``recipient_known`` is only True when the recipient is on the trusted-recipient
+    list of the authenticated user (or of the API key's owner). Anonymous callers and
+    AI agents can never mark a recipient as known by themselves.
+    """
+    if not isinstance(transaction, dict):
+        return transaction
+    trusted = False
+    if type(user_id) is int and user_id > 0:
+        trusted = tracker.is_trusted_recipient(
+            user_id, transaction.get("network"), transaction.get("recipient_address")
+        )
+    result = dict(transaction)
+    result["recipient_known"] = trusted
+    return result
+
+
+# ==========================================
+# ACCESSSHIELD (Phase 3)
+# ==========================================
+
+from app import access_shield as access_shield_module
+from app.chains import ChainError, get_adapter as default_chain_adapter
+
+# Replaceable in tests with a factory that returns simulated chains.
+chain_adapter_factory = default_chain_adapter
+ACCESS_SHIELD_SCANS_PER_HOUR = 30
+
+
+@app.post("/access-shield/scan")
+def access_shield_scan(payload: dict[str, Any], request: Request):
+    user = get_authenticated_user(request)
+    require_csrf(request)
+    network = payload.get("network")
+    account = payload.get("account")
+    try:
+        adapter = chain_adapter_factory(network)
+        account = adapter.validate_address(account)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    now = int(time.time())
+    if tracker.count_recent_access_shield_scans(user["id"], now - 3600) >= ACCESS_SHIELD_SCANS_PER_HOUR:
+        raise HTTPException(status_code=429, detail="AccessShield scan limit reached. Try again later.")
+    try:
+        result = access_shield_module.scan(adapter, account)
+    except ChainError as error:
+        raise HTTPException(status_code=502, detail=f"Chain lookup failed: {error}")
+    previous = tracker.latest_access_shield_scan(user["id"], result["network"], result["account"])
+    changes = access_shield_module.diff(previous["permissions"] if previous else None, result["permissions"])
+    scan_id = tracker.save_access_shield_scan(
+        user["id"], result["network"], result["account"], result["summary"],
+        result["permissions"], changes, now
+    )
+    return {"success": True, "scan_id": scan_id, "scanned_at": now, **result, "changes": changes}
+
+
+@app.get("/access-shield/scans")
+def access_shield_scans(request: Request, limit: int = Query(default=50, ge=1, le=200)):
+    user = get_authenticated_user(request)
+    return {"success": True, "scans": tracker.list_access_shield_scans(user["id"], limit)}
+
+
+@app.get("/access-shield/scans/{scan_id}")
+def access_shield_scan_detail(scan_id: int, request: Request):
+    user = get_authenticated_user(request)
+    result = tracker.get_access_shield_scan(user["id"], scan_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Scan not found.")
+    return {"success": True, "scan": result}
+
+
+# ==========================================
+# SENTINEL (Phase 4)
+# ==========================================
+
+from app import sentinel as sentinel_module
+
+
+@app.post("/sentinel/watches")
+def create_sentinel_watch(payload: dict[str, Any], request: Request):
+    user = get_authenticated_user(request)
+    require_csrf(request)
+    try:
+        adapter = chain_adapter_factory(payload.get("network"))
+        account = adapter.validate_address(payload.get("account"))
+        label = payload.get("label") or ""
+        if not isinstance(label, str) or len(label) > 80:
+            raise ValueError("label must be at most 80 characters")
+        rules = sentinel_module.validate_rules(payload.get("rules"))
+        webhook_url = sentinel_module.validate_webhook_url(payload.get("webhook_url"))
+        email_alerts = payload.get("email_alerts", True)
+        if type(email_alerts) is not bool:
+            raise ValueError("email_alerts must be true or false")
+        secret = sentinel_module.new_webhook_secret() if webhook_url else None
+        watch_id = tracker.create_sentinel_watch(
+            user["id"], adapter.network, account, label.strip(), rules, webhook_url, secret,
+            email_alerts, int(time.time()), sentinel_module.MAX_WATCHES_PER_USER
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    response = {"success": True, "id": watch_id, "network": adapter.network, "account": account, "rules": rules}
+    if secret:
+        response["webhook_secret"] = secret
+        response["webhook_note"] = ("Store this secret now; it is shown once. Verify X-AgentGuard-Signature as "
+                                    "HMAC-SHA256 of '<X-AgentGuard-Timestamp>.<body>'.")
+    return response
+
+
+@app.get("/sentinel/watches")
+def list_sentinel_watches(request: Request):
+    user = get_authenticated_user(request)
+    watches = tracker.list_sentinel_watches(user["id"])
+    for watch in watches:
+        snapshot = watch.pop("last_snapshot")
+        watch["last_balance"] = snapshot.get("balance") if snapshot else None
+        watch["permissions_tracked"] = len(snapshot.get("permissions", [])) if snapshot else None
+    return {"success": True, "watches": watches, "limit": sentinel_module.MAX_WATCHES_PER_USER}
+
+
+@app.delete("/sentinel/watches/{watch_id}")
+def delete_sentinel_watch(watch_id: int, request: Request):
+    user = get_authenticated_user(request)
+    require_csrf(request)
+    if not tracker.delete_sentinel_watch(user["id"], watch_id):
+        raise HTTPException(status_code=404, detail="Watch not found.")
+    return {"success": True}
+
+
+@app.get("/sentinel/alerts")
+def list_sentinel_alerts(request: Request, unacknowledged: bool = False,
+                         limit: int = Query(default=100, ge=1, le=500)):
+    user = get_authenticated_user(request)
+    return {"success": True, "alerts": tracker.list_sentinel_alerts(user["id"], unacknowledged, limit)}
+
+
+@app.post("/sentinel/alerts/{alert_id}/acknowledge")
+def acknowledge_sentinel_alert(alert_id: int, request: Request):
+    user = get_authenticated_user(request)
+    require_csrf(request)
+    if not tracker.acknowledge_sentinel_alert(user["id"], alert_id, int(time.time())):
+        raise HTTPException(status_code=404, detail="Alert not found.")
+    return {"success": True}
+
+
+@app.get("/sentinel/status")
+def sentinel_status(request: Request):
+    get_authenticated_user(request)
+    heartbeat = tracker.get_sentinel_heartbeat()
+    now = int(time.time())
+    healthy = bool(heartbeat) and now - heartbeat["last_run_at"] <= 3 * 600
+    return {"success": True, "worker": heartbeat, "healthy": healthy,
+            "note": None if heartbeat else "The Sentinel worker has not run yet. Start: python -m app.sentinel_worker"}
+
+
+@app.get("/trusted-recipients")
+def list_trusted_recipients(request: Request):
+    user = get_authenticated_user(request)
+    return {"success": True, "trusted_recipients": tracker.list_trusted_recipients(user["id"])}
+
+
+@app.post("/trusted-recipients")
+def add_trusted_recipient(payload: dict[str, Any], request: Request):
+    user = get_authenticated_user(request)
+    require_csrf(request)
+    try:
+        network = payload.get("network")
+        address = payload.get("recipient_address")
+        if not isinstance(network, str) or not isinstance(address, str):
+            raise ValueError("network and recipient_address are required")
+        address = address.strip().lower()
+        validate_recipient_address(network.strip().lower(), address)
+        recipient_id = tracker.add_trusted_recipient(
+            user["id"], network, address, payload.get("label", ""), int(time.time())
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    return {"success": True, "id": recipient_id}
+
+
+@app.delete("/trusted-recipients/{recipient_id}")
+def remove_trusted_recipient(recipient_id: int, request: Request):
+    user = get_authenticated_user(request)
+    require_csrf(request)
+    try:
+        removed = tracker.remove_trusted_recipient(user["id"], recipient_id)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    if not removed:
+        raise HTTPException(status_code=404, detail="Trusted recipient not found.")
+    return {"success": True}
+
+
 @app.post("/auth/login")
 def login_user(payload: LoginRequest, response: Response, request: Request):
     enforce_login_rate_limit(request, payload.email)
@@ -1772,6 +2024,64 @@ def create_developer_api_key(payload: dict[str, Any], request: Request):
     }
 
 
+@app.get("/agent-policy-templates")
+def list_agent_policy_templates():
+    return {"success": True, "templates": AGENT_POLICY_TEMPLATES}
+
+
+@app.get("/developer/api-keys/{key_id}/activity")
+def get_agent_activity(key_id: int, request: Request, limit: int = Query(default=100, ge=1, le=500)):
+    user = get_authenticated_user(request)
+    if not any(item["id"] == key_id for item in tracker.list_developer_api_keys(user["id"])):
+        raise HTTPException(status_code=404, detail="API key not found.")
+    activity = tracker.list_agent_activity(key_id, limit)
+    summary = {}
+    for item in activity:
+        summary[item["gateway_status"]] = summary.get(item["gateway_status"], 0) + 1
+    return {"success": True, "activity": activity, "summary": summary}
+
+
+@app.get("/developer/api-keys/{key_id}/policy")
+def get_agent_key_policy(key_id: int, request: Request):
+    user = get_authenticated_user(request)
+    keys = tracker.list_developer_api_keys(user["id"])
+    if not any(item["id"] == key_id for item in keys):
+        raise HTTPException(status_code=404, detail="API key not found.")
+    policy = tracker.get_agent_policy(key_id, user_id=user["id"])
+    today = int(time.time()) // 86400
+    return {
+        "success": True,
+        "policy": policy,
+        "permitted_volume_today": tracker.get_agent_permitted_volume(key_id, today),
+    }
+
+
+@app.put("/developer/api-keys/{key_id}/policy")
+def set_agent_key_policy(key_id: int, payload: dict[str, Any], request: Request):
+    user = get_authenticated_user(request)
+    require_csrf(request)
+    template = payload.get("template")
+    if template is not None:
+        if template not in AGENT_POLICY_TEMPLATES:
+            raise HTTPException(status_code=400, detail="Unknown policy template.")
+        payload = dict(AGENT_POLICY_TEMPLATES[template]["policy"])
+    try:
+        updated = tracker.set_agent_policy(
+            user["id"],
+            key_id,
+            max_transaction_amount=payload.get("max_transaction_amount"),
+            daily_limit=payload.get("daily_limit"),
+            allowed_networks=payload.get("allowed_networks"),
+            always_require_approval=payload.get("always_require_approval", False),
+            updated_at=int(time.time()),
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    if not updated:
+        raise HTTPException(status_code=404, detail="API key not found.")
+    return {"success": True, "policy": tracker.get_agent_policy(key_id, user_id=user["id"])}
+
+
 @app.get("/developer/api-keys")
 def list_developer_api_keys(request: Request):
     user = get_authenticated_user(request)
@@ -1838,6 +2148,7 @@ def inspect_wallet_behavior(
     """Analyse supplied finalized NEAR transactions without executing them."""
 
     user = get_authenticated_user(request)
+    require_csrf(request)
 
     if not isinstance(network, str) or network not in ("mainnet", "testnet"):
         raise HTTPException(

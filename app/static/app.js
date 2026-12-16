@@ -51,8 +51,13 @@ form.addEventListener("submit", async function (event) {
         if (transaction.network === "bnb" && !transaction.wallet_address) {
             throw new Error("Connect a wallet on BNB Smart Chain Testnet before inspecting BNB transactions.");
         }
+        if (transaction.recipient_known) {
+            await saveTrustedRecipient(transaction.network, transaction.recipient_address);
+        }
+
         const response = await fetch("/intelligence", {
             method: "POST",
+            credentials: "same-origin",
             headers: {
                 "Content-Type": "application/json"
             },
@@ -805,17 +810,7 @@ if (activityNext) {
     });
 })();
 
-document.addEventListener("keydown", event => {
-    if (event.key === "Escape") {
-        closeMobileMenu();
-    }
-});
-
-window.addEventListener("resize", () => {
-    if (window.innerWidth > 900) {
-        closeMobileMenu();
-    }
-});
+// (Escape and resize handling for the mobile menu lives in the sidebar module above.)
 
 // AGENTGUARD NETWORK THEME SWITCHER
 function updateNetworkTheme() {
@@ -2907,7 +2902,12 @@ async function loadDeveloperApiKeys() {
                 revokeButton.className = "developer-revoke-button";
                 revokeButton.textContent = "Revoke";
                 revokeButton.addEventListener("click", () => revokeDeveloperKey(key.id, key.name));
-                actionCell.appendChild(revokeButton);
+                const limitsButton = document.createElement("button");
+                limitsButton.type = "button";
+                limitsButton.className = "developer-revoke-button developer-limits-button";
+                limitsButton.textContent = "Limits";
+                limitsButton.addEventListener("click", () => toggleAgentPolicyEditor(key, row));
+                actionCell.append(limitsButton, revokeButton);
             } else {
                 actionCell.textContent = "—";
             }
@@ -3829,9 +3829,11 @@ loadDeveloperAnalytics();
             const response = await fetch(endpoint, {
                 method: "POST",
                 cache: "no-store",
+                credentials: "same-origin",
                 headers: {
                     "Accept": "application/json",
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": csrfToken()
                 },
                 body: JSON.stringify({ transactions })
             });
@@ -4427,7 +4429,7 @@ loadDeveloperAnalytics();
   const sectionIds = [
     "dashboard", "transaction", "public-progress", "intelligence",
     "near-market-dashboard", "history", "approvals",
-    "developer-platform", "account-settings"
+    "developer-platform", "account-settings", "chain-shield", "sentinel"
   ];
   const nestedIds = [
     "near-network", "near-transaction-investigator", "near-wallet-behavior",
@@ -6024,3 +6026,358 @@ loadDeveloperAnalytics();
     window.setTimeout(() => observer.disconnect(), 15000);
 })();
 
+
+
+// ------------------------------------------------------------------
+// Trusted recipients (server-side trust, finding F-1)
+// ------------------------------------------------------------------
+
+async function saveTrustedRecipient(network, recipientAddress) {
+    const response = await fetch("/trusted-recipients", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken()
+        },
+        body: JSON.stringify({
+            network: network,
+            recipient_address: recipientAddress,
+            label: "Saved from dashboard"
+        })
+    });
+    if (response.status === 401) {
+        // Not signed in: the recipient is evaluated as unknown, which is the safe default.
+        return false;
+    }
+    if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail || "Could not save the trusted recipient.");
+    }
+    loadTrustedRecipients();
+    return true;
+}
+
+async function loadTrustedRecipients() {
+    const list = document.getElementById("trusted-recipients-list");
+    const status = document.getElementById("trusted-recipients-status");
+    if (!list || !status) return;
+    list.replaceChildren();
+    try {
+        const response = await fetch("/trusted-recipients", { credentials: "same-origin" });
+        if (response.status === 401) {
+            status.textContent = "Sign in to manage trusted recipients.";
+            return;
+        }
+        const data = await response.json();
+        const items = Array.isArray(data.trusted_recipients) ? data.trusted_recipients : [];
+        status.textContent = items.length
+            ? "Only these recipients count as known. Everything else needs your confirmation."
+            : "No trusted recipients yet. Tick \"Trust this recipient\" when inspecting a transaction to add one.";
+        for (const item of items) {
+            const row = document.createElement("li");
+            const text = document.createElement("span");
+            text.textContent = `${item.network.toUpperCase()} · ${item.address}`;
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.textContent = "Remove";
+            remove.addEventListener("click", async () => {
+                remove.disabled = true;
+                const result = await fetch(`/trusted-recipients/${encodeURIComponent(item.id)}`, {
+                    method: "DELETE",
+                    credentials: "same-origin",
+                    headers: { "X-CSRF-Token": csrfToken() }
+                });
+                if (!result.ok) remove.disabled = false;
+                loadTrustedRecipients();
+            });
+            row.append(text, remove);
+            list.append(row);
+        }
+    } catch (error) {
+        status.textContent = "Trusted recipients could not be loaded.";
+    }
+}
+
+document.getElementById("trusted-recipients-panel")?.addEventListener("toggle", (event) => {
+    if (event.target.open) loadTrustedRecipients();
+});
+
+
+// ------------------------------------------------------------------
+// Per-agent policies (Phase 7): limits bound to each API key
+// ------------------------------------------------------------------
+
+const AGENT_POLICY_NETWORKS = ["near", "ethereum", "bnb", "solana"];
+
+async function toggleAgentPolicyEditor(key, row) {
+    const existing = row.nextElementSibling;
+    if (existing && existing.classList.contains("agent-policy-row")) {
+        existing.remove();
+        return;
+    }
+    const editorRow = document.createElement("tr");
+    editorRow.className = "agent-policy-row";
+    const cell = document.createElement("td");
+    cell.colSpan = 6;
+    editorRow.appendChild(cell);
+    row.after(editorRow);
+    cell.textContent = "Loading agent limits...";
+
+    let current = null;
+    let usedToday = 0;
+    try {
+        const response = await fetch(`/developer/api-keys/${encodeURIComponent(key.id)}/policy`, {
+            credentials: "same-origin"
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not load agent limits.");
+        current = data.policy;
+        usedToday = Number(data.permitted_volume_today) || 0;
+    } catch (error) {
+        cell.textContent = error.message;
+        return;
+    }
+
+    cell.replaceChildren();
+    const form = document.createElement("form");
+    form.className = "agent-policy-form";
+
+    const makeNumber = (labelText, value) => {
+        const label = document.createElement("label");
+        label.textContent = labelText;
+        const input = document.createElement("input");
+        input.type = "number";
+        input.min = "0";
+        input.step = "any";
+        input.placeholder = "No limit";
+        if (value !== null && value !== undefined) input.value = String(value);
+        label.appendChild(input);
+        form.appendChild(label);
+        return input;
+    };
+    const maxInput = makeNumber("Max per transaction", current && current.max_transaction_amount);
+    const dailyInput = makeNumber("Daily limit", current && current.daily_limit);
+
+    const networks = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    legend.textContent = "Allowed networks (none ticked = all)";
+    networks.appendChild(legend);
+    const allowed = (current && current.allowed_networks) || [];
+    const networkBoxes = AGENT_POLICY_NETWORKS.map(name => {
+        const label = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.value = name;
+        box.checked = allowed.includes(name);
+        label.append(box, " " + name.toUpperCase());
+        networks.appendChild(label);
+        return box;
+    });
+    form.appendChild(networks);
+
+    const approvalLabel = document.createElement("label");
+    const approvalBox = document.createElement("input");
+    approvalBox.type = "checkbox";
+    approvalBox.checked = Boolean(current && current.always_require_approval);
+    approvalLabel.append(approvalBox, " Always require human approval");
+    form.appendChild(approvalLabel);
+
+    const usage = document.createElement("p");
+    usage.className = "agent-policy-usage";
+    usage.textContent = `Permitted today: ${usedToday}`;
+    form.appendChild(usage);
+
+    const save = document.createElement("button");
+    save.type = "submit";
+    save.textContent = "Save limits";
+    const status = document.createElement("span");
+    status.className = "agent-policy-status";
+    status.setAttribute("role", "status");
+    form.append(save, status);
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const toNumber = input => input.value.trim() === "" ? null : Number(input.value);
+        const picked = networkBoxes.filter(box => box.checked).map(box => box.value);
+        save.disabled = true;
+        status.textContent = "Saving...";
+        try {
+            const response = await fetch(`/developer/api-keys/${encodeURIComponent(key.id)}/policy`, {
+                method: "PUT",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken() },
+                body: JSON.stringify({
+                    max_transaction_amount: toNumber(maxInput),
+                    daily_limit: toNumber(dailyInput),
+                    allowed_networks: picked.length ? picked : null,
+                    always_require_approval: approvalBox.checked
+                })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.detail || "Could not save agent limits.");
+            status.textContent = "Saved. These limits apply to the next request from this agent.";
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            save.disabled = false;
+        }
+    });
+
+    cell.appendChild(form);
+}
+
+
+// ------------------------------------------------------------------
+// AccessShield multi-chain + Sentinel pages (Phases 3, 4 and 8)
+// ------------------------------------------------------------------
+(() => {
+    const $ = id => document.getElementById(id);
+    const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+    const when = ts => ts ? new Date(ts * 1000).toLocaleString() : "never";
+    const jsonOrError = async response => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(response.status === 401 ? "Sign in first." : (data.detail || "Request failed."));
+        return data;
+    };
+    const post = (url, body, method = "POST") => fetch(url, { method, credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken() },
+        body: body === undefined ? undefined : JSON.stringify(body) }).then(jsonOrError);
+    const get = url => fetch(url, { credentials: "same-origin" }).then(jsonOrError);
+
+    // ---------------- AccessShield ----------------
+    function renderScan(scan) {
+        const summary = $("chainShieldSummary"), rows = $("chainShieldRows"), table = $("chainShieldTable");
+        summary.replaceChildren(); rows.replaceChildren();
+        const s = scan.summary;
+        summary.append(el("strong", s.headline), el("span", ` · ${s.total} permission(s) · exposure ${s.exposure_score}/100`));
+        for (const level of ["critical", "high", "medium", "low"]) {
+            if (s.by_risk[level]) summary.append(el("span", `${s.by_risk[level]} ${level}`, `ag-risk-pill ag-risk-${level}`));
+        }
+        summary.hidden = false;
+        for (const p of scan.permissions) {
+            const tr = document.createElement("tr");
+            tr.append(el("td", p.risk.toUpperCase(), `ag-risk-cell ag-risk-${p.risk}`),
+                el("td", p.kind.replace(/_/g, " ") + (p.unlimited ? " (unlimited)" : "")),
+                el("td", (p.details && (p.details.spender_label || p.details.operator_label || p.details.delegate_label)) || p.grantee),
+                el("td", p.asset || "—"));
+            const revoke = el("td");
+            revoke.append(el("div", p.revoke.instructions || p.revoke.method || ""));
+            if (p.revoke.calldata) {
+                const copy = el("button", "Copy calldata", "ag-copy-button");
+                copy.type = "button";
+                copy.addEventListener("click", () => navigator.clipboard && navigator.clipboard.writeText(p.revoke.calldata));
+                revoke.append(copy);
+            }
+            tr.append(revoke);
+            rows.append(tr);
+        }
+        table.hidden = scan.permissions.length === 0;
+        const changes = $("chainShieldChanges");
+        const c = scan.changes || {};
+        changes.replaceChildren();
+        if (c.first_scan) changes.append(el("span", "First scan of this wallet: future scans will show what changed."));
+        else changes.append(el("span", `Since last scan: ${c.added.length} new, ${c.removed.length} removed, ${c.changed.length} changed.`));
+        changes.hidden = false;
+    }
+
+    async function loadScanHistory() {
+        const list = $("chainShieldHistory");
+        try {
+            const data = await get("/access-shield/scans?limit=10");
+            list.replaceChildren();
+            if (!data.scans.length) { list.append(el("li", "No scans yet.")); return; }
+            for (const scan of data.scans) {
+                const li = el("li");
+                const open = el("button", `${scan.network.toUpperCase()} · ${scan.account}`, "ag-link-button");
+                open.type = "button";
+                open.addEventListener("click", async () => renderScan((await get(`/access-shield/scans/${scan.id}`)).scan));
+                li.append(open, el("span", ` — ${scan.summary.headline} · ${when(scan.scanned_at)}`));
+                list.append(li);
+            }
+        } catch (error) { list.replaceChildren(el("li", error.message)); }
+    }
+
+    $("chainShieldForm")?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const status = $("chainShieldStatus"), button = $("chainShieldScan");
+        button.disabled = true;
+        status.textContent = "Scanning on-chain permissions…";
+        try {
+            const scan = await post("/access-shield/scan", { network: $("chainShieldNetwork").value,
+                account: $("chainShieldAccount").value.trim() });
+            renderScan(scan);
+            status.textContent = `Scanned ${scan.account} on ${scan.network} at ${when(scan.scanned_at)}.`;
+            loadScanHistory();
+        } catch (error) { status.textContent = error.message; }
+        finally { button.disabled = false; }
+    });
+
+    // ---------------- Sentinel ----------------
+    async function loadSentinel() {
+        const watches = $("sentinelWatches"), alerts = $("sentinelAlerts"), worker = $("sentinelWorkerStatus");
+        if (!watches) return;
+        try {
+            const [w, a, st] = await Promise.all([get("/sentinel/watches"),
+                get("/sentinel/alerts?limit=50" + ($("sentinelUnackOnly").checked ? "&unacknowledged=true" : "")),
+                get("/sentinel/status")]);
+            worker.textContent = st.worker ? `Worker ${st.healthy ? "healthy" : "stale"} · last run ${when(st.worker.last_run_at)}`
+                : "Worker not running yet";
+            watches.replaceChildren();
+            if (!w.watches.length) watches.append(el("li", "No wallets watched yet."));
+            for (const watch of w.watches) {
+                const li = el("li");
+                li.append(el("strong", `${watch.label || watch.account}`),
+                    el("span", ` · ${watch.network.toUpperCase()} · ${watch.account} · checked ${when(watch.last_checked_at)}`
+                        + (watch.last_error ? ` · last error: ${watch.last_error}` : "")));
+                const remove = el("button", "Stop watching", "ag-link-button");
+                remove.type = "button";
+                remove.addEventListener("click", async () => { await post(`/sentinel/watches/${watch.id}`, undefined, "DELETE"); loadSentinel(); });
+                li.append(remove);
+                watches.append(li);
+            }
+            alerts.replaceChildren();
+            if (!a.alerts.length) alerts.append(el("li", "No alerts."));
+            for (const alert of a.alerts) {
+                const li = el("li", undefined, alert.acknowledged_at ? "ag-alert-done" : "");
+                li.append(el("span", alert.severity.toUpperCase(), `ag-risk-pill ag-risk-${alert.severity}`),
+                    el("span", ` ${alert.title} · ${alert.label || alert.account} · ${when(alert.created_at)}`));
+                if (!alert.acknowledged_at) {
+                    const ack = el("button", "Acknowledge", "ag-link-button");
+                    ack.type = "button";
+                    ack.addEventListener("click", async () => { await post(`/sentinel/alerts/${alert.id}/acknowledge`); loadSentinel(); });
+                    li.append(ack);
+                }
+                alerts.append(li);
+            }
+            $("sentinelMessage").textContent = `${w.watches.length} of ${w.limit} wallets watched.`;
+        } catch (error) { $("sentinelMessage").textContent = error.message; }
+    }
+
+    $("sentinelForm")?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const message = $("sentinelMessage");
+        try {
+            const body = { network: $("sentinelNetwork").value, account: $("sentinelAccount").value.trim(),
+                label: $("sentinelLabel").value.trim(), email_alerts: $("sentinelEmail").checked };
+            const hook = $("sentinelWebhook").value.trim();
+            if (hook) body.webhook_url = hook;
+            const created = await post("/sentinel/watches", body);
+            message.textContent = created.webhook_secret
+                ? `Watching. Webhook signing secret (shown once, store it now): ${created.webhook_secret}`
+                : "Watching. The first check sets the baseline; alerts start from the next change.";
+            event.target.reset();
+            $("sentinelEmail").checked = true;
+            loadSentinel();
+        } catch (error) { message.textContent = error.message; }
+    });
+    $("sentinelUnackOnly")?.addEventListener("change", loadSentinel);
+
+    const onView = () => {
+        const target = (window.location.hash || "").slice(1);
+        if (target === "chain-shield") loadScanHistory();
+        if (target === "sentinel") loadSentinel();
+    };
+    window.addEventListener("hashchange", onView);
+    onView();
+})();

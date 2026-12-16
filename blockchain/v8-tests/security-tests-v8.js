@@ -381,11 +381,96 @@ async function main() {
     check("new owner can create own vault as a creator", (await factory.vaultOf(addr(stranger))) !== createdAddr);
 
     // ---------------------------------------------------------------
-    console.log("\n== 17. Review observations (non-failing) ==");
+    console.log("\n== 17. Guardian: setup and validation ==");
+    vault = await freshVault();
+    const guardian = stranger;
+    const vG = vault.connect(guardian);
+    check("no guardian by default", (await vault.guardian()) === ethers.ZeroAddress);
+    await expectRevert("guardian actions need a guardian", () => vG.setGuardianLock(true), "Not guardian");
+    await expectRevert("zero guardian rejected", () => vault.proposeGuardian(ethers.ZeroAddress), "Zero guardian");
+    await expectRevert("owner cannot be guardian", () => vault.proposeGuardian(addr(owner)), "Owner cannot be guardian");
+    await expectRevert("vault cannot be guardian", () => vault.proposeGuardian(vault.getAddress()), "Vault cannot be guardian");
+    await expectRevert("stranger cannot set guardian", () => vault.connect(attacker).proposeGuardian(addr(attacker)), "Not owner");
+    await (await vault.proposeGuardian(addr(guardian))).wait();
+    check("first guardian set immediately", (await vault.guardian()) === (await addr(guardian)));
+    await expectRevert("same guardian rejected", () => vault.proposeGuardian(addr(guardian)), "Already guardian");
+    await expectRevert("guardian cannot be nominated owner", () => vault.transferOwnership(addr(guardian)), "Guardian cannot be owner");
+    check("guardian is not an executor", !(await vault.isAuthorizedExecutor(addr(guardian))));
+    await (await vault.setRecipientPolicy(addr(recipientA), true, E(1), E(3))).wait();
+    await expectRevert("guardian cannot move funds", () => vG.execute(addr(recipientA), E(0.1)), "Not authorized executor");
+    await expectRevert("guardian cannot start recovery", () => vG.initiateRecovery(addr(guardian)), "Not owner");
+    await expectRevert("guardian cannot execute recovery", () => vG.executeRecovery(), "Not owner");
+    await expectRevert("guardian cannot change policy", () => vG.setRecipientPolicy(addr(guardian), true, E(1), E(1)), "Not owner");
+
+    // ---------------------------------------------------------------
+    console.log("\n== 18. Guardian: stopping a compromised owner key ==");
+    // The attacker holds the owner key (simulated by the owner signer) and starts a recovery to themselves.
+    await (await vault.initiateRecovery(addr(attacker))).wait();
+    await expectRevert("stranger cannot cancel recovery", () => vault.connect(recipientB).cancelRecovery(), "Not owner or guardian");
+    await (await vG.cancelRecovery()).wait();
+    check("guardian cancelled malicious recovery", (await vault.recoveryReadyAt()) === 0n);
+    check("vault stays paused after guardian cancel", await vault.paused());
+    await (await vault.setPaused(false)).wait();
+    await (await vG.setGuardianLock(true)).wait();
+    check("guardian lock engaged", await vault.guardianLocked());
+    await expectRevert("lock blocks payments", () => vault.execute(addr(recipientA), E(0.1)), "Guardian lock active");
+    await expectRevert("lock blocks recovery initiation", () => vault.initiateRecovery(addr(attacker)), "Guardian lock active");
+    await expectRevert("lock blocks ownership transfer", () => vault.transferOwnership(addr(attacker)), "Guardian lock active");
+    await expectRevert("lock blocks guardian replacement", () => vault.proposeGuardian(addr(attacker)), "Guardian lock active");
+    await expectRevert("owner cannot release guardian lock", () => vault.setGuardianLock(false), "Not guardian");
+    await expectRevert("guardian cannot resign while locked", () => vG.resignGuardian(), "Release lock first");
+    await (await recipientB.sendTransaction({ to: vault.getAddress(), value: E(0.1) })).wait();
+    check("deposits still accepted while locked", true);
+    await (await vG.setGuardianLock(false)).wait();
+    await (await vault.execute(addr(recipientA), E(0.1))).wait();
+    check("payments resume after guardian releases lock", (await vault.getCurrentDaySpending()) === E(0.1));
+
+    // Recovery started before the lock cannot be executed while locked.
+    await (await vault.initiateRecovery(addr(recipientB))).wait();
+    await increaseTime(DAY + 1);
+    await (await vG.setGuardianLock(true)).wait();
+    await expectRevert("lock blocks executing a matured recovery", () => vault.executeRecovery(), "Guardian lock active");
+    await (await vG.setGuardianLock(false)).wait();
+    await (await vault.executeRecovery()).wait();
+    check("owner can recover once guardian agrees", (await provider.getBalance(vault.getAddress())) === 0n);
+
+    // Pending nomination made before a lock cannot be accepted during the lock.
+    vault = await freshVault();
+    await (await vault.proposeGuardian(addr(guardian))).wait();
+    await (await vault.transferOwnership(addr(nominee))).wait();
+    await (await vault.connect(guardian).setGuardianLock(true)).wait();
+    await expectRevert("lock blocks accepting ownership", () => vault.connect(nominee).acceptOwnership(), "Guardian lock active");
+    await (await vault.connect(guardian).setGuardianLock(false)).wait();
+
+    // ---------------------------------------------------------------
+    console.log("\n== 19. Guardian: replacement delay and veto ==");
+    vault = await freshVault();
+    await (await vault.proposeGuardian(addr(guardian))).wait();
+    await (await vault.proposeGuardian(addr(attacker))).wait();
+    check("replacement is pending, not immediate", (await vault.guardian()) === (await addr(guardian)));
+    check("pending guardian recorded", (await vault.pendingGuardian()) === (await addr(attacker)));
+    await expectRevert("replacement blocked before delay", () => vault.finalizeGuardianChange(), "Guardian change delay active");
+    await expectRevert("stranger cannot cancel replacement", () => vault.connect(recipientB).cancelGuardianChange(), "Not owner or guardian");
+    await (await vault.connect(guardian).cancelGuardianChange()).wait();
+    check("current guardian vetoed replacement", (await vault.pendingGuardian()) === ethers.ZeroAddress);
+    await expectRevert("nothing to finalize after veto", () => vault.finalizeGuardianChange(), "No pending guardian change");
+    await (await vault.proposeGuardian(addr(recipientB))).wait();
+    await increaseTime(DAY + 1);
+    await expectRevert("stranger cannot finalize", () => vault.connect(attacker).finalizeGuardianChange(), "Not owner");
+    await (await vault.finalizeGuardianChange()).wait();
+    check("replacement takes effect after delay", (await vault.guardian()) === (await addr(recipientB)));
+    await expectRevert("old guardian loses powers", () => vault.connect(guardian).setGuardianLock(true), "Not guardian");
+    await (await vault.connect(recipientB).resignGuardian()).wait();
+    check("guardian can resign", (await vault.guardian()) === ethers.ZeroAddress);
+    await (await vault.proposeGuardian(addr(guardian))).wait();
+    check("new first guardian set immediately after resignation", (await vault.guardian()) === (await addr(guardian)));
+
+    // ---------------------------------------------------------------
+    console.log("\n== 20. Review observations (non-failing) ==");
     const lu = vaultAbi.find((x) => x.type === "event" && x.name === "LimitsUpdated");
-    if (lu) findings.push("LimitsUpdated event is declared but never emitted (limits are immutable). Remove it or add a limits-update function.");
-    findings.push("Owner is the only party that can cancel recovery. If the owner key is compromised, the 24h delay gives no protection; consider a guardian/co-signer role that can cancel recovery.");
-    findings.push("A compromised owner can approve its own address as recipient and drain up to dailyLimit per day; the immutable limits bound this, which is the intended last line of defence.");
+    if (lu) findings.push("LimitsUpdated event is declared but never emitted (limits are immutable).");
+    findings.push("Without a guardian, nobody but the owner can cancel a recovery, so a stolen owner key can take the full balance after 24h. Configure a guardian (hardware wallet or trusted co-signer) for any vault holding meaningful value.");
+    findings.push("A compromised owner can approve its own address as recipient and drain up to dailyLimit per day until the guardian locks the vault; the immutable limits bound this.");
 
     console.log(`\nALL ${passed} V8 SECURITY CHECKS PASSED`);
     if (findings.length) {

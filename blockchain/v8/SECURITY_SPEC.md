@@ -90,7 +90,20 @@
 - Factory cannot withdraw vault funds.
 - Creator registration does not change after ownership transfer.
 
-## 10. Required tests
+## 10. Guardian (optional co-signer) — added 2026-12-12
+
+- The guardian is optional; a vault without one behaves exactly as before.
+- The owner sets the first guardian immediately.
+- Replacing an existing guardian takes RECOVERY_DELAY (24 hours), and the current guardian can cancel the change.
+- The guardian cannot be the zero address, the owner, the vault, the pending owner or a nominated owner.
+- The guardian can cancel a pending recovery.
+- The guardian can set a lock that blocks payments, starting or executing recovery, ownership transfer,
+  ownership acceptance and guardian replacement. Only the guardian can release it.
+- The guardian can never execute payments, change policies, start or execute recovery, or receive funds through any privileged path.
+- The guardian can resign, but only while the lock is released.
+- Deposits are accepted while the lock is active.
+
+## 11. Required tests
 
 - Constructor validation.
 - Factory creation and duplicate prevention.
@@ -109,3 +122,4 @@
 - Deposits during pending recovery.
 - Ownership/recovery interaction.
 - Factory registry consistency.
+- Guardian validation, powers, lock, replacement delay, veto and resignation.

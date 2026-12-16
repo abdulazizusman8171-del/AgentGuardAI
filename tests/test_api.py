@@ -52,6 +52,10 @@ class TestAgentGuardAPI(unittest.TestCase):
         self.tracker.verify_user_email(self.user_id, int(time.time()))
         login = self.client.post("/auth/login", json={"email": "api-tests@example.com", "password": "TestPassword123!"})
         self.assertEqual(login.status_code, 200)
+        # Recipient trust is server-side (finding F-1): the test user trusts the safe recipient.
+        self.tracker.add_trusted_recipient(
+            self.user_id, "ethereum", "0x1234567890abcdef1234567890abcdef12345678", "Safe recipient", int(time.time())
+        )
         self.csrf_headers = {"X-CSRF-Token": self.client.cookies.get("agentguard_csrf")}
         key_response = self.client.post("/auth/approval-key", headers=self.csrf_headers)
         self.assertEqual(key_response.status_code, 200)
@@ -118,14 +122,17 @@ class TestAgentGuardAPI(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "healthy")
 
-    def test_evaluate_safe_transaction(self):
+    def test_evaluate_ignores_caller_asserted_recipient_trust(self):
+        # /evaluate is public and has no user, so a caller's recipient_known=True
+        # claim is ignored and the recipient is treated as unknown (finding F-1).
         response = self.client.post(
             "/evaluate",
             json=self.safe_transaction
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["decision"], "ALLOW")
+        self.assertEqual(response.json()["decision"], "REQUIRE_CONFIRMATION")
+        self.assertIn("Recipient is not recognized", response.json()["reasons"])
 
     def test_evaluate_invalid_transaction(self):
         transaction = self.safe_transaction.copy()
@@ -1555,6 +1562,7 @@ class TestAgentGuardAPI(unittest.TestCase):
 
         response = self.client.post(
             "/near/accounts/alice.near/behavior",
+            headers=self.csrf_headers,
             json={
                 "transactions": [{
                     "transaction_hash": "E" * 44,
@@ -1598,6 +1606,7 @@ class TestAgentGuardAPI(unittest.TestCase):
 
         response = self.client.post(
             "/near/accounts/alice.near/behavior?network=testnet",
+            headers=self.csrf_headers,
             json={
                 "transactions": [{
                     "transaction_hash": "E" * 44,
@@ -1614,6 +1623,7 @@ class TestAgentGuardAPI(unittest.TestCase):
     def test_wallet_behavior_rejects_invalid_sample_count(self, mock_client):
         response = self.client.post(
             "/near/accounts/alice.near/behavior",
+            headers=self.csrf_headers,
             json={"transactions": []}
         )
 
@@ -1641,6 +1651,7 @@ class TestAgentGuardAPI(unittest.TestCase):
 
         response = self.client.post(
             "/near/accounts/alice.near/behavior",
+            headers=self.csrf_headers,
             json={
                 "transactions": [{
                     "transaction_hash": "E" * 44,
@@ -1665,6 +1676,7 @@ class TestAgentGuardAPI(unittest.TestCase):
 
         response = self.client.post(
             "/near/accounts/alice.near/behavior",
+            headers=self.csrf_headers,
             json={
                 "transactions": [{
                     "transaction_hash": "E" * 44,
@@ -1686,6 +1698,7 @@ class TestAgentGuardAPI(unittest.TestCase):
 
             response = self.client.post(
                 "/near/accounts/invalid/behavior",
+                headers=self.csrf_headers,
                 json={
                     "transactions": [{
                         "transaction_hash": "E" * 44,
@@ -1708,6 +1721,7 @@ class TestAgentGuardAPI(unittest.TestCase):
 
             response = self.client.post(
                 "/near/accounts/alice.near/behavior",
+                headers=self.csrf_headers,
                 json={
                     "transactions": [{
                         "transaction_hash": "invalid",
@@ -1730,6 +1744,7 @@ class TestAgentGuardAPI(unittest.TestCase):
 
             response = self.client.post(
                 "/near/accounts/alice.near/behavior",
+                headers=self.csrf_headers,
                 json={
                     "transactions": [
                         {

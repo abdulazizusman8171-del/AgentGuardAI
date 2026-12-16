@@ -115,3 +115,29 @@ def send_password_reset_email(recipient, token):
             server.send_message(message)
 
     return True
+
+
+def send_sentinel_alert_email(recipient, subject, body):
+    """Send a Sentinel monitoring alert (Phase 4)."""
+    host = os.getenv("AGENTGUARD_SMTP_HOST")
+    port = int(os.getenv("AGENTGUARD_SMTP_PORT", "587"))
+    username = os.getenv("AGENTGUARD_SMTP_USERNAME")
+    password = os.getenv("AGENTGUARD_SMTP_PASSWORD")
+    sender = os.getenv("AGENTGUARD_SMTP_FROM")
+    if not all([host, username, password, sender]):
+        raise RuntimeError("Email delivery is not configured.")
+    message = EmailMessage()
+    message["Subject"] = subject[:200]
+    message["From"] = sender
+    message["To"] = recipient
+    message.set_content(body)
+    if port == 465:
+        with smtplib.SMTP_SSL(host, port, timeout=15) as server:
+            server.login(username, password)
+            server.send_message(message)
+    else:
+        with smtplib.SMTP(host, port, timeout=15) as server:
+            server.starttls()
+            server.login(username, password)
+            server.send_message(message)
+    return True

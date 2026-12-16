@@ -1,11 +1,14 @@
-# AgentGuardAI V8 — Initial Contract Draft
+# AgentGuardAI V8 — Contract Draft (hardened 2026-12-12)
 
-This archive contains the first V8 implementation draft:
 - `AgentGuardVaultV8.sol`
 - `AgentGuardFactoryV8.sol`
 
-These contracts are not audited and are not approved for production or testnet deployment.
-They are a starting point for local compilation, review, and adversarial testing.
+Status: internally tested (`../v8-tests`, 161 checks, mutation-tested) but **not audited**.
+Not approved for mainnet deployment. Testnet deployment only after the guardian design is reviewed.
+
+Changes since the first draft:
+- Added an optional guardian (co-signer) that can cancel recovery and lock the vault against a stolen owner key.
+  A guardian can never move funds. See SECURITY_SPEC.md section 10.
+- Removed the unused `LimitsUpdated` event (limits are immutable).
 
 Compile with Solidity 0.8.24 or a compatible later 0.8.x compiler.
-The factory imports `./AgentGuardVaultV8.sol`.

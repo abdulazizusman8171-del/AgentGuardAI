@@ -10637,3 +10637,109 @@ body.ag-sidebar-collapsed .main-content > header.topbar {
     }
 }
 /* END AGENTGUARDAI DESKTOP SIDEBAR ACCOUNT PANEL FIX */
+
+
+/* Trusted recipients panel (server-side recipient trust) */
+.ag-trusted-recipients {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+    padding: 12px 16px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 12px;
+}
+.ag-trusted-recipients summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+.ag-trusted-recipients .ag-trusted-note {
+    margin: 8px 0;
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
+.ag-trusted-recipients ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.ag-trusted-recipients li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+}
+.ag-trusted-recipients li button {
+    flex: none;
+    padding: 4px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* Keep the inspection spinner hidden until an inspection is running. */
+.ag-tx-loading.hidden {
+    display: none;
+}
+
+
+/* Per-agent policy editor (developer API keys) */
+.developer-limits-button { margin-right: 8px; }
+.agent-policy-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 20px;
+    padding: 12px 4px;
+}
+.agent-policy-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+.agent-policy-form fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 12px; flex-wrap: wrap; }
+.agent-policy-form fieldset legend { font-size: 0.85rem; margin-bottom: 4px; }
+.agent-policy-form fieldset label,
+.agent-policy-form > label:has(input[type="checkbox"]) { flex-direction: row; align-items: center; }
+.agent-policy-form input[type="number"] { width: 140px; padding: 6px 8px; border-radius: 8px; }
+.agent-policy-form button { padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.agent-policy-usage, .agent-policy-status { font-size: 0.85rem; opacity: 0.85; margin: 0; }
+
+
+/* AccessShield multi-chain + Sentinel pages */
+.ag-chain-summary, .ag-chain-changes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+.ag-risk-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; }
+.ag-risk-critical { color: #fca5a5; background: rgba(248, 113, 113, 0.14); }
+.ag-risk-high { color: #fdba74; background: rgba(251, 146, 60, 0.14); }
+.ag-risk-medium { color: #fcd34d; background: rgba(245, 176, 66, 0.12); }
+.ag-risk-low { color: #6ee7b7; background: rgba(52, 211, 153, 0.12); }
+.ag-chain-table-wrap { overflow-x: auto; }
+.ag-chain-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.ag-chain-table th, .ag-chain-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.18); vertical-align: top; overflow-wrap: anywhere; }
+.ag-risk-cell { font-weight: 700; white-space: nowrap; }
+.ag-copy-button, .ag-link-button { margin-top: 6px; margin-left: 8px; padding: 4px 10px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; }
+.ag-chain-subhead { margin: 20px 0 8px; display: flex; gap: 16px; align-items: center; }
+.ag-chain-list { list-style: none; margin: 0; padding: 0; }
+.ag-chain-list li { padding: 8px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.12); overflow-wrap: anywhere; }
+.ag-alert-done { opacity: 0.55; }
+.ag-sentinel-form { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; margin-top: 12px; }
+.ag-sentinel-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+.ag-sentinel-form input[type="text"], .ag-sentinel-form input[type="url"], .ag-sentinel-form select { min-width: 220px; padding: 8px 10px; border-radius: 8px; }
+.ag-inline-check { flex-direction: row !important; align-items: center; gap: 6px !important; font-size: 0.85rem; }
+.ag-sentinel-form button { padding: 9px 16px; border-radius: 8px; cursor: pointer; }
+
+/* Polish: keep controls compact inside the AccessShield multi-chain and Sentinel pages */
+#chain-shield .ag-copy-button, #sentinel .ag-link-button, #chain-shield .ag-link-button {
+    display: inline-block; width: auto; min-width: 0; min-height: 0; padding: 4px 10px;
+    font-size: 0.78rem; line-height: 1.3; box-shadow: none;
+}
+#chain-shield .ag-link-button { margin: 0 6px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+#sentinel input[type="checkbox"], #chain-shield input[type="checkbox"] {
+    width: 16px; height: 16px; min-width: 16px; min-height: 0; margin: 0; padding: 0;
+}
+#sentinel .ag-inline-check { display: inline-flex; font-weight: 500; }
+#chain-shield .ag-chain-table th:nth-child(1) { width: 90px; }
+#chain-shield .ag-chain-table th:nth-child(2) { width: 150px; }
+#chain-shield .ag-chain-table td:nth-child(3), #chain-shield .ag-chain-table td:nth-child(4) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; width: 22%;
+}
+#chain-shield .ag-chain-table td:nth-child(5) { font-size: 0.8rem; }
+#sentinel .ag-chain-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.88rem; }
+#sentinel .ag-chain-list li .ag-link-button { margin-left: auto; }

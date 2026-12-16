@@ -79,6 +79,11 @@ def validate_recipient_address(network, address):
         if not re.fullmatch(r"0x[a-fA-F0-9]{40}", address):
             raise ValueError("Invalid EVM wallet address")
 
+    elif network == "solana":
+
+        from app.chains.base import validate_address as validate_chain_address
+        validate_chain_address("solana", address)
+
     else:
         raise ValueError("Unsupported blockchain network")
 

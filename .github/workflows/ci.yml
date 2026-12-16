@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Backend tests (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+      - name: Run test suite
+        env:
+          AGENTGUARD_COOKIE_SECURE: "false"
+        run: python -m pytest -q
+      - name: Risk evaluation (fails on any false negative)
+        env:
+          AGENTGUARD_COOKIE_SECURE: "false"
+        run: python -m evaluation.run_risk_eval
+
+  contract-tests:
+    name: Smart-contract security tests (V7 + V8)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: V8 security suite
+        working-directory: blockchain/v8-tests
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+      - name: V8 model-based fuzzing (900 random steps, 5,400 invariant checks)
+        working-directory: blockchain/v8-tests
+        run: npm run fuzz
+      - name: V7 security suites
+        working-directory: blockchain/v7-tests
+        run: |
+          npm install --no-audit --no-fund
+          npm test

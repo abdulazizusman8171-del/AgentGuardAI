@@ -4,7 +4,8 @@
   "private": true,
   "description": "Adversarial test suite for AgentGuardVaultV8 / AgentGuardFactoryV8",
   "scripts": {
-    "test": "node security-tests-v8.js"
+    "test": "node security-tests-v8.js",
+    "fuzz": "node fuzz-invariants-v8.js 3 300"
   },
   "license": "MIT",
   "type": "commonjs",

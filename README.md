@@ -100,6 +100,29 @@ AgentGuardAI provides API-based security inspection capabilities for developers 
 
 The platform includes developer authentication, API-key management, structured responses, and security analytics.
 
+**Per-agent policies.** Each API key can carry its own limits, enforced server-side on every `/agent/inspect` call. A policy can only make a decision stricter:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /developer/api-keys/{id}/policy` | Read the agent's policy and today's permitted volume |
+| `PUT /developer/api-keys/{id}/policy` | Set `max_transaction_amount`, `daily_limit`, `allowed_networks` and `always_require_approval` (requires sign-in and CSRF) |
+
+**AccessShield (multi-chain).** `POST /access-shield/scan` finds every standing permission on NEAR, Ethereum, BNB Smart Chain or Solana (allowances, NFT operators, SPL delegates, access keys), ranks it and returns revocation steps with EVM calldata. Scan history shows what changed.
+
+**Sentinel.** Watch wallets (`/sentinel/watches`). A scheduled worker alerts by email or HMAC-signed webhook on new critical or unlimited permissions and balance drops.
+
+**MCP server.** `python -m agentguard.mcp_server` lets Claude, Cursor and other MCP clients call AgentGuard before any transfer. See [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md).
+
+**Operations.** Backups, restore drills, retention and incident response: [docs/OPERATIONS.md](docs/OPERATIONS.md). Design and evidence: [docs/WHITEPAPER.md](docs/WHITEPAPER.md).
+
+**Trusted recipients.** Only recipients on the signed-in user's saved list count as known. A `recipient_known` value sent by a caller or an AI agent is ignored. An agent inherits its key owner's list.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /trusted-recipients` | List the user's trusted recipients |
+| `POST /trusted-recipients` | Add `{network, recipient_address, label}` (requires sign-in and CSRF) |
+| `DELETE /trusted-recipients/{id}` | Remove one (requires sign-in and CSRF) |
+
 ### Blockchain Integrations
 
 AgentGuardAI is being developed with a multi-chain architecture.
@@ -190,6 +213,9 @@ The platform incorporates:
 - Approval ownership controls.
 - Atomic authorization and approval consumption.
 - Server-side transaction security evaluation.
+- Server-side recipient trust: callers and AI agents cannot mark a recipient as known.
+- Per-agent spending policies with an atomic daily limit.
+- CSRF protection on every cookie-authenticated change.
 
 ### Important Limitations
 
@@ -219,9 +245,18 @@ Validate frontend JavaScript:
 node --check .\app\static\app.js
 ```
 
-The latest reported full backend regression run completed with **445 passing tests in December 2026**.
+Run the full suites the way CI does:
 
-Focused tests also cover BNB V7 verification, security controls, and preflight integration.
+```powershell
+python -m pytest -q                          # backend: 553 tests (16 Dec 2026)
+python -m evaluation.run_risk_eval           # detection quality: 30 labelled scenarios, fails on any false negative
+cd blockchain\v8-tests; npm install; npm test; npm run fuzz  # V8: 161 checks + 5,400 fuzz invariant checks
+cd ..\v7-tests; npm install; npm test          # V7 contracts: 17 + 23 checks
+```
+
+GitHub Actions runs all four on every push (`.github/workflows/ci.yml`).
+
+Focused suites cover cross-user isolation (`tests/test_cross_user_isolation.py`), server-side recipient trust (`tests/test_recipient_trust.py`), per-agent policies including concurrency (`tests/test_agent_policies.py`), BNB V7 verification, security controls and preflight integration.
 
 Automated tests do not replace independent security audits.
 

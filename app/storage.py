@@ -120,6 +120,136 @@ class SQLiteTransactionTracker:
                     )
                 """)
 
+                # ACCESSSHIELD SCANS (Phase 3)
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS access_shield_scans (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        network TEXT NOT NULL,
+                        account TEXT NOT NULL,
+                        scanned_at INTEGER NOT NULL,
+                        summary_json TEXT NOT NULL,
+                        permissions_json TEXT NOT NULL,
+                        changes_json TEXT NOT NULL,
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+                connection.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_access_shield_target
+                    ON access_shield_scans(user_id, network, account, id)
+                """)
+
+                # SENTINEL (Phase 4): watchlists, alerts, worker heartbeat
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS sentinel_watches (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        network TEXT NOT NULL,
+                        account TEXT NOT NULL,
+                        label TEXT NOT NULL DEFAULT '',
+                        rules_json TEXT NOT NULL,
+                        webhook_url TEXT,
+                        webhook_secret TEXT,
+                        email_alerts INTEGER NOT NULL DEFAULT 1,
+                        active INTEGER NOT NULL DEFAULT 1,
+                        last_snapshot_json TEXT,
+                        last_checked_at INTEGER,
+                        last_error TEXT,
+                        created_at INTEGER NOT NULL,
+                        UNIQUE (user_id, network, account),
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS sentinel_alerts (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        watch_id INTEGER NOT NULL,
+                        user_id INTEGER NOT NULL,
+                        rule TEXT NOT NULL,
+                        severity TEXT NOT NULL,
+                        title TEXT NOT NULL,
+                        details_json TEXT NOT NULL,
+                        created_at INTEGER NOT NULL,
+                        acknowledged_at INTEGER,
+                        delivered_json TEXT NOT NULL DEFAULT '{}',
+                        FOREIGN KEY (watch_id) REFERENCES sentinel_watches(id),
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+                connection.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_sentinel_alerts_user
+                    ON sentinel_alerts(user_id, id)
+                """)
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS sentinel_heartbeat (
+                        id INTEGER PRIMARY KEY CHECK (id = 1),
+                        last_run_at INTEGER NOT NULL,
+                        watches_checked INTEGER NOT NULL,
+                        alerts_created INTEGER NOT NULL,
+                        errors INTEGER NOT NULL
+                    )
+                """)
+
+                # AGENT ACTIVITY LOG (Phase 7)
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS agent_activity (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        api_key_id INTEGER NOT NULL,
+                        user_id INTEGER NOT NULL,
+                        transaction_id TEXT NOT NULL,
+                        network TEXT NOT NULL,
+                        amount REAL NOT NULL,
+                        recipient_address TEXT NOT NULL,
+                        gateway_status TEXT NOT NULL,
+                        decision TEXT NOT NULL,
+                        reasons_json TEXT NOT NULL,
+                        created_at INTEGER NOT NULL,
+                        FOREIGN KEY (api_key_id) REFERENCES developer_api_keys(id)
+                    )
+                """)
+                connection.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_agent_activity_key
+                    ON agent_activity(api_key_id, id)
+                """)
+
+                # PER-AGENT POLICIES (Phase 7: limits bound to each developer API key)
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS agent_key_policies (
+                        api_key_id INTEGER PRIMARY KEY,
+                        user_id INTEGER NOT NULL,
+                        max_transaction_amount REAL,
+                        daily_limit REAL,
+                        allowed_networks TEXT,
+                        always_require_approval INTEGER NOT NULL DEFAULT 0,
+                        updated_at INTEGER NOT NULL,
+                        FOREIGN KEY (api_key_id) REFERENCES developer_api_keys(id),
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS agent_permitted_volume (
+                        api_key_id INTEGER NOT NULL,
+                        day INTEGER NOT NULL,
+                        amount REAL NOT NULL DEFAULT 0,
+                        PRIMARY KEY (api_key_id, day),
+                        FOREIGN KEY (api_key_id) REFERENCES developer_api_keys(id)
+                    )
+                """)
+
+                # TRUSTED RECIPIENTS (server-side recipient trust, finding F-1)
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS trusted_recipients (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        network TEXT NOT NULL,
+                        address TEXT NOT NULL,
+                        label TEXT NOT NULL DEFAULT '',
+                        created_at INTEGER NOT NULL,
+                        UNIQUE (user_id, network, address),
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+
                 # DEVELOPER API KEYS
                 connection.execute("""
                     CREATE TABLE IF NOT EXISTS developer_api_keys (
@@ -2881,6 +3011,496 @@ class SQLiteTransactionTracker:
     # ==========================================
     # DEVELOPER API KEY MANAGEMENT
     # ==========================================
+
+    # ------------------------------------------------------------------
+    # Agent activity log (Phase 7)
+    # ------------------------------------------------------------------
+
+    def record_agent_activity(self, api_key_id, user_id, transaction, result, created_at):
+        import json
+        report = result.get("security_report") or {}
+        amount = transaction.get("amount", 0)
+        with closing(self._connect()) as connection:
+            with connection:
+                connection.execute(
+                    """
+                    INSERT INTO agent_activity (api_key_id, user_id, transaction_id, network, amount,
+                        recipient_address, gateway_status, decision, reasons_json, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (api_key_id, user_id, str(transaction.get("transaction_id", ""))[:128],
+                     str(transaction.get("network", ""))[:32],
+                     float(amount) if isinstance(amount, (int, float)) and not isinstance(amount, bool) else 0.0,
+                     str(transaction.get("recipient_address", ""))[:128],
+                     str(result.get("gateway_status", "")), str(report.get("decision", "")),
+                     json.dumps(report.get("reasons", [])[:20]), created_at))
+
+    def list_agent_activity(self, api_key_id, limit=100):
+        import json
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                """
+                SELECT transaction_id, network, amount, recipient_address, gateway_status, decision,
+                       reasons_json, created_at
+                FROM agent_activity WHERE api_key_id = ? ORDER BY id DESC LIMIT ?
+                """, (api_key_id, limit)).fetchall()
+        return [{"transaction_id": r[0], "network": r[1], "amount": r[2], "recipient_address": r[3],
+                 "gateway_status": r[4], "decision": r[5], "reasons": json.loads(r[6]), "created_at": r[7]}
+                for r in rows]
+
+    # ------------------------------------------------------------------
+    # Sentinel (Phase 4)
+    # ------------------------------------------------------------------
+
+    _WATCH_COLUMNS = ("id, user_id, network, account, label, rules_json, webhook_url, webhook_secret, "
+                      "email_alerts, active, last_snapshot_json, last_checked_at, last_error, created_at")
+
+    def _watch_row(self, row, include_secret=False):
+        import json
+        watch = {
+            "id": row[0], "user_id": row[1], "network": row[2], "account": row[3], "label": row[4],
+            "rules": json.loads(row[5]), "webhook_url": row[6], "email_alerts": bool(row[8]),
+            "active": bool(row[9]), "last_snapshot": json.loads(row[10]) if row[10] else None,
+            "last_checked_at": row[11], "last_error": row[12], "created_at": row[13],
+        }
+        if include_secret:
+            watch["webhook_secret"] = row[7]
+        return watch
+
+    def create_sentinel_watch(self, user_id, network, account, label, rules, webhook_url,
+                              webhook_secret, email_alerts, created_at, max_watches):
+        import json
+        with closing(self._connect()) as connection:
+            connection.isolation_level = None
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                count = connection.execute(
+                    "SELECT COUNT(*) FROM sentinel_watches WHERE user_id = ?", (user_id,)).fetchone()[0]
+                if count >= max_watches:
+                    connection.execute("ROLLBACK")
+                    raise ValueError("Watch limit reached")
+                exists = connection.execute(
+                    "SELECT 1 FROM sentinel_watches WHERE user_id = ? AND network = ? AND account = ?",
+                    (user_id, network, account)).fetchone()
+                if exists:
+                    connection.execute("ROLLBACK")
+                    raise ValueError("This wallet is already on your watchlist")
+                cursor = connection.execute(
+                    """
+                    INSERT INTO sentinel_watches (user_id, network, account, label, rules_json, webhook_url,
+                        webhook_secret, email_alerts, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (user_id, network, account, label, json.dumps(rules), webhook_url, webhook_secret,
+                     1 if email_alerts else 0, created_at))
+                connection.execute("COMMIT")
+                return cursor.lastrowid
+            except ValueError:
+                raise
+            except Exception:
+                connection.execute("ROLLBACK")
+                raise
+
+    def list_sentinel_watches(self, user_id):
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                f"SELECT {self._WATCH_COLUMNS} FROM sentinel_watches WHERE user_id = ? ORDER BY id",
+                (user_id,)).fetchall()
+        return [self._watch_row(r) for r in rows]
+
+    def list_active_sentinel_watches(self):
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                f"SELECT {self._WATCH_COLUMNS} FROM sentinel_watches WHERE active = 1 ORDER BY id").fetchall()
+        return [self._watch_row(r, include_secret=True) for r in rows]
+
+    def delete_sentinel_watch(self, user_id, watch_id):
+        with closing(self._connect()) as connection:
+            with connection:
+                owned = connection.execute(
+                    "SELECT 1 FROM sentinel_watches WHERE id = ? AND user_id = ?", (watch_id, user_id)).fetchone()
+                if not owned:
+                    return False
+                connection.execute("DELETE FROM sentinel_alerts WHERE watch_id = ?", (watch_id,))
+                connection.execute("DELETE FROM sentinel_watches WHERE id = ?", (watch_id,))
+        return True
+
+    def record_sentinel_check(self, watch_id, snapshot, checked_at, error):
+        import json
+        with closing(self._connect()) as connection:
+            with connection:
+                if snapshot is None:
+                    connection.execute(
+                        "UPDATE sentinel_watches SET last_checked_at = ?, last_error = ? WHERE id = ?",
+                        (checked_at, error, watch_id))
+                else:
+                    connection.execute(
+                        "UPDATE sentinel_watches SET last_snapshot_json = ?, last_checked_at = ?, last_error = NULL "
+                        "WHERE id = ?", (json.dumps(snapshot), checked_at, watch_id))
+
+    def create_sentinel_alert(self, watch_id, user_id, alert, created_at):
+        import json
+        with closing(self._connect()) as connection:
+            with connection:
+                cursor = connection.execute(
+                    """
+                    INSERT INTO sentinel_alerts (watch_id, user_id, rule, severity, title, details_json, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (watch_id, user_id, alert["rule"], alert["severity"], alert["title"][:300],
+                     json.dumps(alert["details"]), created_at))
+        return cursor.lastrowid
+
+    def mark_sentinel_alert_delivered(self, alert_id, delivered):
+        import json
+        with closing(self._connect()) as connection:
+            with connection:
+                connection.execute("UPDATE sentinel_alerts SET delivered_json = ? WHERE id = ?",
+                                   (json.dumps(delivered), alert_id))
+
+    def list_sentinel_alerts(self, user_id, unacknowledged_only=False, limit=100):
+        import json
+        query = ("SELECT a.id, a.watch_id, w.network, w.account, w.label, a.rule, a.severity, a.title, "
+                 "a.details_json, a.created_at, a.acknowledged_at, a.delivered_json "
+                 "FROM sentinel_alerts a JOIN sentinel_watches w ON w.id = a.watch_id WHERE a.user_id = ?")
+        if unacknowledged_only:
+            query += " AND a.acknowledged_at IS NULL"
+        query += " ORDER BY a.id DESC LIMIT ?"
+        with closing(self._connect()) as connection:
+            rows = connection.execute(query, (user_id, limit)).fetchall()
+        return [{"id": r[0], "watch_id": r[1], "network": r[2], "account": r[3], "label": r[4], "rule": r[5],
+                 "severity": r[6], "title": r[7], "details": json.loads(r[8]), "created_at": r[9],
+                 "acknowledged_at": r[10], "delivered": json.loads(r[11])} for r in rows]
+
+    def acknowledge_sentinel_alert(self, user_id, alert_id, acknowledged_at):
+        with closing(self._connect()) as connection:
+            with connection:
+                cursor = connection.execute(
+                    "UPDATE sentinel_alerts SET acknowledged_at = COALESCE(acknowledged_at, ?) "
+                    "WHERE id = ? AND user_id = ?", (acknowledged_at, alert_id, user_id))
+        return cursor.rowcount == 1
+
+    def record_sentinel_heartbeat(self, ran_at, checked, created, errors):
+        with closing(self._connect()) as connection:
+            with connection:
+                connection.execute(
+                    """
+                    INSERT INTO sentinel_heartbeat (id, last_run_at, watches_checked, alerts_created, errors)
+                    VALUES (1, ?, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET last_run_at = excluded.last_run_at,
+                        watches_checked = excluded.watches_checked, alerts_created = excluded.alerts_created,
+                        errors = excluded.errors
+                    """, (ran_at, checked, created, errors))
+
+    def get_sentinel_heartbeat(self):
+        with closing(self._connect()) as connection:
+            row = connection.execute(
+                "SELECT last_run_at, watches_checked, alerts_created, errors FROM sentinel_heartbeat WHERE id = 1"
+            ).fetchone()
+        if row is None:
+            return None
+        return {"last_run_at": row[0], "watches_checked": row[1], "alerts_created": row[2], "errors": row[3]}
+
+    # ------------------------------------------------------------------
+    # AccessShield scan history (Phase 3)
+    # ------------------------------------------------------------------
+
+    def save_access_shield_scan(self, user_id, network, account, summary, permissions, changes, scanned_at):
+        import json
+        with closing(self._connect()) as connection:
+            with connection:
+                cursor = connection.execute(
+                    """
+                    INSERT INTO access_shield_scans
+                        (user_id, network, account, scanned_at, summary_json, permissions_json, changes_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (user_id, network, account, scanned_at, json.dumps(summary),
+                     json.dumps(permissions), json.dumps(changes))
+                )
+        return cursor.lastrowid
+
+    def _scan_row(self, row, include_permissions=True):
+        import json
+        result = {"id": row[0], "network": row[1], "account": row[2], "scanned_at": row[3],
+                  "summary": json.loads(row[4])}
+        if include_permissions:
+            result["permissions"] = json.loads(row[5])
+            result["changes"] = json.loads(row[6])
+        return result
+
+    def latest_access_shield_scan(self, user_id, network, account):
+        with closing(self._connect()) as connection:
+            row = connection.execute(
+                """
+                SELECT id, network, account, scanned_at, summary_json, permissions_json, changes_json
+                FROM access_shield_scans WHERE user_id = ? AND network = ? AND account = ?
+                ORDER BY id DESC LIMIT 1
+                """, (user_id, network, account)
+            ).fetchone()
+        return self._scan_row(row) if row else None
+
+    def list_access_shield_scans(self, user_id, limit=50):
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                """
+                SELECT id, network, account, scanned_at, summary_json, permissions_json, changes_json
+                FROM access_shield_scans WHERE user_id = ? ORDER BY id DESC LIMIT ?
+                """, (user_id, limit)
+            ).fetchall()
+        return [self._scan_row(r, include_permissions=False) for r in rows]
+
+    def get_access_shield_scan(self, user_id, scan_id):
+        with closing(self._connect()) as connection:
+            row = connection.execute(
+                """
+                SELECT id, network, account, scanned_at, summary_json, permissions_json, changes_json
+                FROM access_shield_scans WHERE user_id = ? AND id = ?
+                """, (user_id, scan_id)
+            ).fetchone()
+        return self._scan_row(row) if row else None
+
+    def count_recent_access_shield_scans(self, user_id, since):
+        with closing(self._connect()) as connection:
+            return connection.execute(
+                "SELECT COUNT(*) FROM access_shield_scans WHERE user_id = ? AND scanned_at >= ?",
+                (user_id, since)
+            ).fetchone()[0]
+
+    # ------------------------------------------------------------------
+    # Per-agent policies (Phase 7)
+    # ------------------------------------------------------------------
+
+    AGENT_POLICY_NETWORKS = ("near", "ethereum", "bnb", "solana")
+
+    @staticmethod
+    def _optional_positive_number(value, name):
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{name} must be a number or null")
+        import math
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError(f"{name} must be a positive number")
+        return float(value)
+
+    def set_agent_policy(self, user_id, api_key_id, max_transaction_amount=None,
+                         daily_limit=None, allowed_networks=None,
+                         always_require_approval=False, updated_at=None):
+        if type(user_id) is not int or user_id <= 0:
+            raise ValueError("Invalid user ID")
+        if type(api_key_id) is not int or api_key_id <= 0:
+            raise ValueError("Invalid API key ID")
+        max_amount = self._optional_positive_number(max_transaction_amount, "max_transaction_amount")
+        daily = self._optional_positive_number(daily_limit, "daily_limit")
+        if max_amount is not None and daily is not None and daily < max_amount:
+            raise ValueError("daily_limit must be at least max_transaction_amount")
+        if allowed_networks is not None:
+            if not isinstance(allowed_networks, list) or not allowed_networks:
+                raise ValueError("allowed_networks must be a non-empty list or null")
+            cleaned = []
+            for network in allowed_networks:
+                if not isinstance(network, str) or network.strip().lower() not in self.AGENT_POLICY_NETWORKS:
+                    raise ValueError("Unsupported network in allowed_networks")
+                if network.strip().lower() not in cleaned:
+                    cleaned.append(network.strip().lower())
+            networks_value = ",".join(cleaned)
+        else:
+            networks_value = None
+        if type(always_require_approval) is not bool:
+            raise ValueError("always_require_approval must be true or false")
+        if type(updated_at) is not int or updated_at <= 0:
+            raise ValueError("Invalid timestamp")
+
+        with closing(self._connect()) as connection:
+            with connection:
+                owner = connection.execute(
+                    "SELECT 1 FROM developer_api_keys WHERE id = ? AND user_id = ? AND revoked_at IS NULL",
+                    (api_key_id, user_id)
+                ).fetchone()
+                if owner is None:
+                    return False
+                connection.execute(
+                    """
+                    INSERT INTO agent_key_policies (
+                        api_key_id, user_id, max_transaction_amount, daily_limit,
+                        allowed_networks, always_require_approval, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(api_key_id) DO UPDATE SET
+                        max_transaction_amount = excluded.max_transaction_amount,
+                        daily_limit = excluded.daily_limit,
+                        allowed_networks = excluded.allowed_networks,
+                        always_require_approval = excluded.always_require_approval,
+                        updated_at = excluded.updated_at
+                    """,
+                    (api_key_id, user_id, max_amount, daily, networks_value,
+                     1 if always_require_approval else 0, updated_at)
+                )
+        return True
+
+    def get_agent_policy(self, api_key_id, user_id=None):
+        if type(api_key_id) is not int or api_key_id <= 0:
+            raise ValueError("Invalid API key ID")
+        query = """
+            SELECT max_transaction_amount, daily_limit, allowed_networks,
+                   always_require_approval, updated_at
+            FROM agent_key_policies WHERE api_key_id = ?
+        """
+        params = [api_key_id]
+        if user_id is not None:
+            query += " AND user_id = ?"
+            params.append(user_id)
+        with closing(self._connect()) as connection:
+            row = connection.execute(query, params).fetchone()
+        if row is None:
+            return None
+        return {
+            "max_transaction_amount": row[0],
+            "daily_limit": row[1],
+            "allowed_networks": row[2].split(",") if row[2] else None,
+            "always_require_approval": bool(row[3]),
+            "updated_at": row[4],
+        }
+
+    def get_agent_permitted_volume(self, api_key_id, day):
+        with closing(self._connect()) as connection:
+            row = connection.execute(
+                "SELECT amount FROM agent_permitted_volume WHERE api_key_id = ? AND day = ?",
+                (api_key_id, day)
+            ).fetchone()
+        return row[0] if row else 0.0
+
+    def reserve_agent_permitted_volume(self, api_key_id, day, amount, daily_limit):
+        """Atomically add ``amount`` to today's permitted volume if it stays within the limit."""
+        if type(api_key_id) is not int or api_key_id <= 0 or type(day) is not int:
+            raise ValueError("Invalid reservation")
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount < 0:
+            raise ValueError("Invalid amount")
+        with closing(self._connect()) as connection:
+            connection.isolation_level = None
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                row = connection.execute(
+                    "SELECT amount FROM agent_permitted_volume WHERE api_key_id = ? AND day = ?",
+                    (api_key_id, day)
+                ).fetchone()
+                current = row[0] if row else 0.0
+                if daily_limit is not None and current + amount > daily_limit + 1e-12:
+                    connection.execute("ROLLBACK")
+                    return False
+                connection.execute(
+                    """
+                    INSERT INTO agent_permitted_volume (api_key_id, day, amount) VALUES (?, ?, ?)
+                    ON CONFLICT(api_key_id, day) DO UPDATE SET amount = amount + excluded.amount
+                    """,
+                    (api_key_id, day, float(amount))
+                )
+                connection.execute("COMMIT")
+                return True
+            except Exception:
+                connection.execute("ROLLBACK")
+                raise
+
+    # ------------------------------------------------------------------
+    # Trusted recipients (server-side trust; callers cannot assert it)
+    # ------------------------------------------------------------------
+
+    MAX_TRUSTED_RECIPIENTS_PER_USER = 500
+
+    @staticmethod
+    def _normalize_trusted_target(network, address):
+        if not isinstance(network, str) or not network.strip():
+            raise ValueError("Network is required")
+        if not isinstance(address, str) or not address.strip():
+            raise ValueError("Recipient address is required")
+        network = network.strip().lower()
+        address = address.strip().lower()
+        if len(network) > 32 or len(address) > 128:
+            raise ValueError("Network or address is too long")
+        return network, address
+
+    def add_trusted_recipient(self, user_id, network, address, label, created_at):
+        if type(user_id) is not int or user_id <= 0:
+            raise ValueError("Invalid user ID")
+        network, address = self._normalize_trusted_target(network, address)
+        label = (label or "").strip() if isinstance(label, (str, type(None))) else None
+        if label is None or len(label) > 80:
+            raise ValueError("Label must be at most 80 characters")
+        if type(created_at) is not int or created_at <= 0:
+            raise ValueError("Invalid timestamp")
+
+        with closing(self._connect()) as connection:
+            with connection:
+                count = connection.execute(
+                    "SELECT COUNT(*) FROM trusted_recipients WHERE user_id = ?",
+                    (user_id,)
+                ).fetchone()[0]
+                existing = connection.execute(
+                    "SELECT id FROM trusted_recipients WHERE user_id = ? AND network = ? AND address = ?",
+                    (user_id, network, address)
+                ).fetchone()
+                if existing:
+                    connection.execute(
+                        "UPDATE trusted_recipients SET label = ? WHERE id = ?",
+                        (label, existing[0])
+                    )
+                    return existing[0]
+                if count >= self.MAX_TRUSTED_RECIPIENTS_PER_USER:
+                    raise ValueError("Trusted recipient limit reached")
+                cursor = connection.execute(
+                    """
+                    INSERT INTO trusted_recipients (user_id, network, address, label, created_at)
+                    SELECT id, ?, ?, ?, ? FROM users WHERE id = ? AND email_verified = 1
+                    """,
+                    (network, address, label, created_at, user_id)
+                )
+        if cursor.rowcount != 1:
+            raise ValueError("Verified user account not found")
+        return cursor.lastrowid
+
+    def list_trusted_recipients(self, user_id):
+        if type(user_id) is not int or user_id <= 0:
+            raise ValueError("Invalid user ID")
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                """
+                SELECT id, network, address, label, created_at
+                FROM trusted_recipients WHERE user_id = ?
+                ORDER BY network, address
+                """,
+                (user_id,)
+            ).fetchall()
+        return [
+            {"id": r[0], "network": r[1], "address": r[2], "label": r[3], "created_at": r[4]}
+            for r in rows
+        ]
+
+    def remove_trusted_recipient(self, user_id, recipient_id):
+        if type(user_id) is not int or user_id <= 0:
+            raise ValueError("Invalid user ID")
+        if type(recipient_id) is not int or recipient_id <= 0:
+            raise ValueError("Invalid trusted recipient ID")
+        with closing(self._connect()) as connection:
+            with connection:
+                cursor = connection.execute(
+                    "DELETE FROM trusted_recipients WHERE id = ? AND user_id = ?",
+                    (recipient_id, user_id)
+                )
+        return cursor.rowcount == 1
+
+    def is_trusted_recipient(self, user_id, network, address):
+        if type(user_id) is not int or user_id <= 0:
+            return False
+        try:
+            network, address = self._normalize_trusted_target(network, address)
+        except ValueError:
+            return False
+        with closing(self._connect()) as connection:
+            row = connection.execute(
+                "SELECT 1 FROM trusted_recipients WHERE user_id = ? AND network = ? AND address = ?",
+                (user_id, network, address)
+            ).fetchone()
+        return row is not None
 
     def create_developer_api_key(
         self, user_id, name, key_hash, key_prefix, created_at
