@@ -813,13 +813,26 @@ if (activityNext) {
 // (Escape and resize handling for the mobile menu lives in the sidebar module above.)
 
 // AGENTGUARD NETWORK THEME SWITCHER
+// Every accent colour in styles.css follows body[data-network]; the choice is remembered per browser.
+const NETWORK_THEME_KEY = "agentguard_network_theme";
+
 function updateNetworkTheme() {
     if (!networkSelector) return;
 
     document.body.dataset.network = networkSelector.value;
+    try { localStorage.setItem(NETWORK_THEME_KEY, networkSelector.value); } catch (error) { /* storage unavailable */ }
 }
 
-// Apply the selected network theme on page load
+// Restore the last network on page load, then apply its theme
+if (networkSelector) {
+    try {
+        const saved = localStorage.getItem(NETWORK_THEME_KEY);
+        if (saved && [...networkSelector.options].some((option) => option.value === saved)) {
+            networkSelector.value = saved;
+            networkSelector.dispatchEvent(new Event("change"));
+        }
+    } catch (error) { /* storage unavailable */ }
+}
 updateNetworkTheme();
 
 // Update the theme whenever the network changes

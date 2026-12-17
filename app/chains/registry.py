@@ -17,9 +17,9 @@ import os
 from app.chains.base import JsonRpcTransport, normalize_network
 
 DEFAULT_RPC = {
-    "ethereum": ["https://ethereum-rpc.publicnode.com", "https://cloudflare-eth.com"],
+    "ethereum": ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"],
     "bnb": ["https://bsc-dataseed.bnbchain.org", "https://bsc-rpc.publicnode.com"],
-    "solana": ["https://api.mainnet-beta.solana.com"],
+    "solana": ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"],
 }
 
 # Well-known spenders/operators/delegates. Extend via deployment config as needed.

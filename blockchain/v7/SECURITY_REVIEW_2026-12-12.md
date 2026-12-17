@@ -9,7 +9,7 @@ This is an internal engineering review, not an independent audit.
 | Check | Result |
 |---|---|
 | Repository source equals the recorded deployment input (`artifacts/v7/input.json`) | **Match** (both files, character for character) |
-| Deployed bytecode equals repository source | **Run `node blockchain/v7-tests/verify-bytecode-v7.js` on a machine with internet access.** The verifier was validated on a local chain: it reports a match for an identical build and a mismatch after a one-string source change. |
+| Deployed bytecode equals repository source | **Verified 16 Dec 2026 (solc 0.8.24, BSC testnet).** Vault 0x1f6b…7c57: exact match. Factory 0xE570…448C: executable code identical; only the embedded metadata fingerprint of the vault creation code differs, i.e. the vault file at deploy time differed in comments/whitespace only. Re-run with `node blockchain/v7-tests/verify-bytecode-v7.js`. |
 
 ## Test results
 
